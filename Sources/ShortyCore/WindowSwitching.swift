@@ -256,7 +256,7 @@ public final class WindowSwitchingIndex: @unchecked Sendable {
             return nil
         }
 
-        guard app.processIdentifier != ownPID, !app.isTerminated, app.activationPolicy != .prohibited else {
+        guard Self.isSwitchableApplication(app, ownPID: ownPID) else {
             return nil
         }
 
@@ -282,7 +282,7 @@ public final class WindowSwitchingIndex: @unchecked Sendable {
         refreshQueue.async { [weak self] in
             let start = DispatchTime.now().uptimeNanoseconds
             let applications = NSWorkspace.shared.runningApplications.filter {
-                !$0.isTerminated && $0.activationPolicy != .prohibited && $0.processIdentifier != ownPID
+                Self.isSwitchableApplication($0, ownPID: ownPID)
             }
             let focused = frontmostPID.flatMap(Self.readFocusedWindow)
             let snapshot = applications.map(Self.readWindows)
@@ -309,6 +309,10 @@ public final class WindowSwitchingIndex: @unchecked Sendable {
                 }
             }
         }
+    }
+
+    private static func isSwitchableApplication(_ app: NSRunningApplication, ownPID: pid_t) -> Bool {
+        !app.isTerminated && app.activationPolicy == .regular && app.processIdentifier != ownPID
     }
 
     private static func readFocusedWindow(pid: pid_t) -> IndexedWindow? {
