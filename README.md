@@ -495,6 +495,8 @@ Shorty reloads the config automatically when you save it.
 
 After code changes, run `./build-app.sh --install` to rebuild, replace `/Applications/Shorty.app`, and relaunch (set `SHORTY_INSTALL_DIR` to install elsewhere).
 
+**Agents installing or relaunching Shorty:** launch it exactly as if the user double-clicked it in Finder, with `open /Applications/Shorty.app`. That hands the app to launchd, so it is not a child of your process and keeps running after the harness or terminal closes. `./build-app.sh --install` already relaunches it this way. Never start the raw binary inside the bundle, and never run it as a background `&` job, a supervised service, or anything else tied to the agent session.
+
 ### Accessibility Permission
 
 On first launch macOS should prompt for Accessibility access. The menu bar `Open Accessibility Settings` item links to the pane. If Shorty is not listed, add it manually in `System Settings > Privacy & Security > Accessibility` (add `dist/Shorty.app` for the app, or the raw binary when running from `.build`).
