@@ -187,6 +187,33 @@ final class ApplicationIndexTests: XCTestCase {
         )
     }
 
+    func testAnAppIsFoundByTheNameItsLocalizedStringsGiveIt() throws {
+        try makeBundle("Apps/Cursor.app")
+        let contents = root.appendingPathComponent("Apps/Cursor.app/Contents")
+        // Launch Services applies the localized strings only to apps that
+        // say they have them, as Cursor does.
+        let info: NSDictionary = ["CFBundleName": "Cursor", "LSHasLocalizedDisplayName": true]
+        try info.write(to: contents.appendingPathComponent("Info.plist"))
+        let english = contents.appendingPathComponent("Resources/en.lproj")
+        try FileManager.default.createDirectory(at: english, withIntermediateDirectories: true)
+        try "\"CFBundleDisplayName\" = \"Grok Build\";\n\"CFBundleName\" = \"Grok Build\";\n"
+            .write(to: english.appendingPathComponent("InfoPlist.strings"), atomically: true, encoding: .utf8)
+
+        let apps = ApplicationScanner.scan(directories: [root.appendingPathComponent("Apps")], bundlePaths: []).applications
+
+        // Shown as Finder shows it, and still found by its file name.
+        XCTAssertEqual(apps.first?.name, "Grok Build")
+        XCTAssertEqual(apps.first?.aliases, ["Cursor"])
+        XCTAssertEqual(
+            CommandCatalog.rootEntries(query: "grok", applications: apps).first?.title,
+            "Applications › Grok Build"
+        )
+        XCTAssertEqual(
+            CommandCatalog.rootEntries(query: "cursor", applications: apps).first?.title,
+            "Applications › Grok Build"
+        )
+    }
+
     /// Shared with the scan closure, which is `@Sendable`.
     private final class ScanCounter: @unchecked Sendable {
         var count = 0

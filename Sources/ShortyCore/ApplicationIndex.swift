@@ -149,25 +149,39 @@ public enum ApplicationScanner {
         in directory: URL,
         to found: inout [String: InstalledApplication]
     ) {
-        let name = url.deletingPathExtension().lastPathComponent
+        let fileName = url.deletingPathExtension().lastPathComponent
 
-        guard found[name] == nil else {
+        guard found[fileName] == nil else {
             return
         }
 
-        found[name] = InstalledApplication(
-            name: name,
+        let names = names(of: url, fileName: fileName)
+
+        found[fileName] = InstalledApplication(
+            name: names.name,
             path: url.path,
             directoryName: directory.lastPathComponent,
-            aliases: aliases(of: url, besides: name)
+            aliases: names.aliases
         )
     }
 
-    /// The names an app's `Info.plist` gives it besides `name`: what Spotlight
-    /// matches an app by, beyond its file name.
-    static func aliases(of bundle: URL, besides name: String) -> [String] {
+    /// What the app is called and the other names it answers to.
+    ///
+    /// The name is the one Finder shows, asked of Launch Services: it applies
+    /// the localized `InfoPlist.strings` or `.loctable`, so Cursor, whose
+    /// English strings call it `Grok Build`, shows as that, while keeping a
+    /// name the user gave the file. The aliases are what Spotlight matches an
+    /// app by besides: the file name when it differs, and the names and
+    /// keywords in `Info.plist`.
+    static func names(of bundle: URL, fileName: String) -> (name: String, aliases: [String]) {
+        // With "Show all filename extensions" on, the name keeps its `.app`.
+        let shown = (try? bundle.resourceValues(forKeys: [.localizedNameKey]).localizedName)
+            .map { $0.hasSuffix(".app") ? String($0.dropLast(4)) : $0 }
+            .map { $0.trimmingCharacters(in: trimmed) }
+        let name = shown.flatMap { $0.isEmpty ? nil : $0 } ?? fileName
+
         guard let info = NSDictionary(contentsOf: bundle.appendingPathComponent("Contents/Info.plist")) else {
-            return []
+            return (name, name == fileName ? [] : [fileName])
         }
 
         func strings(_ key: String) -> [String] {
@@ -181,12 +195,17 @@ public enum ApplicationScanner {
         var seen: Set<String> = [name.lowercased()]
 
         // Keywords often come as one comma-separated string.
-        return ["CFBundleDisplayName", "CFBundleName", "CFBundleAlternateNames", "MDItemKeywords"]
+        let aliases = [fileName] + ["CFBundleDisplayName", "CFBundleName", "CFBundleAlternateNames", "MDItemKeywords"]
             .flatMap(strings)
             .flatMap { $0.split(separator: ",") }
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+            .map { $0.trimmingCharacters(in: trimmed) }
+
+        return (name, aliases.filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted })
     }
+
+    /// Spaces, and the direction marks some apps wrap their names in, such as
+    /// the left-to-right mark before WhatsApp's.
+    private static let trimmed = CharacterSet.whitespaces.union(CharacterSet(charactersIn: "\u{200E}\u{200F}"))
 
     /// The folder's entries, its date taken first: an app added while the
     /// folder is being read then moves the date past the one recorded.
