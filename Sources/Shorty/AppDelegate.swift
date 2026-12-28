@@ -55,17 +55,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         controller.clipboardMenuHandler = { [weak self] kind in
             DispatchQueue.main.async {
-                self?.handleClipboardMenuHotKey(kind)
+                MissionControl.performWhenClear { self?.handleClipboardMenuHotKey(kind) }
             }
         }
         controller.textCommandHandler = { [weak self] in
             DispatchQueue.main.async {
-                self?.showCommandPalette()
+                MissionControl.performWhenClear { self?.showCommandPalette() }
             }
         }
         controller.scratchPadHandler = { [weak self] in
             DispatchQueue.main.async {
-                self?.showScratchPad()
+                MissionControl.performWhenClear { self?.showScratchPad() }
             }
         }
         commandPalettePanel.pickerRequestHandler = { [weak self] kind, palette in
