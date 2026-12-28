@@ -581,11 +581,11 @@ public enum CommandCatalog {
         for entry in entries {
             if let score = FuzzyMatcher.bestScore(query, in: [entry.title] + entry.keywords) {
                 results.append((entry.under(breadcrumb), score))
-                continue
             }
 
-            // A list that does not match itself may still hold something that
-            // does. A view cannot be searched from here: its contents are not
+            // A list is searched whether or not it matches itself: `act`
+            // loosely matches `Applications` yet means Activity Monitor inside
+            // it. A view cannot be searched from here: its contents are not
             // in the catalog.
             guard case let .list(children)? = entry.destination else {
                 continue
