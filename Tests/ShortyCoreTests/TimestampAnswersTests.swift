@@ -12,40 +12,40 @@ final class TimestampAnswersTests: XCTestCase {
         TimestampAnswers.answers(for: text, now: now, localTimeZone: madrid, locale: locale)
     }
 
-    func testEpochSecondsReadInUTCAndAnsweredInYourZone() throws {
+    func testEpochSecondsLeadWithISOThenYourZone() throws {
         let rows = answers("1797318900")
         XCTAssertEqual(rows.count, 2)
 
-        let local = try XCTUnwrap(rows.first)
+        let local = try XCTUnwrap(rows.last)
         XCTAssertEqual(local.kind, .timestamp)
         XCTAssertEqual(local.question, "7:15 AM")
         XCTAssertEqual(local.questionDetail, "Tue, Dec 15 · epoch seconds, UTC")
         XCTAssertEqual(local.value, "8:15 AM")
         XCTAssertEqual(local.valueDetail, "Today, Tue Dec 15 · Madrid (your zone, UTC+1) · 3 hours ago")
         XCTAssertEqual(local.copyText, "2026-12-15T08:15:00+01:00")
-        XCTAssertEqual(local.confidence, 90)
+        XCTAssertEqual(local.confidence, 80)
 
-        let iso = try XCTUnwrap(rows.last)
+        let iso = try XCTUnwrap(rows.first)
         XCTAssertEqual(iso.value, "2026-12-15T07:15:00Z")
         XCTAssertEqual(iso.valueDetail, "ISO 8601, UTC")
         XCTAssertEqual(iso.copyText, "2026-12-15T07:15:00Z")
-        XCTAssertEqual(iso.confidence, 80)
+        XCTAssertEqual(iso.confidence, 90)
     }
 
     func testThirteenDigitsAreMillisecondsAndKeepTheirFraction() throws {
         let rows = answers("1797318900123")
-        let local = try XCTUnwrap(rows.first)
+        let local = try XCTUnwrap(rows.last)
         XCTAssertEqual(local.questionDetail, "Tue, Dec 15 · epoch milliseconds, UTC")
         XCTAssertEqual(local.value, "8:15 AM")
         XCTAssertEqual(local.copyText, "2026-12-15T08:15:00.123+01:00")
-        XCTAssertEqual(rows.last?.value, "2026-12-15T07:15:00.123Z")
+        XCTAssertEqual(rows.first?.value, "2026-12-15T07:15:00.123Z")
     }
 
     func testFinerEpochsAndAFractionOfASecond() {
-        XCTAssertEqual(answers("1797318900123456").last?.value, "2026-12-15T07:15:00.123456Z")
-        XCTAssertEqual(answers("1797318900123456789").last?.value, "2026-12-15T07:15:00.123456789Z")
-        XCTAssertEqual(answers("1797318900.5").last?.value, "2026-12-15T07:15:00.5Z")
-        XCTAssertEqual(answers("1797318900000").last?.value, "2026-12-15T07:15:00Z")
+        XCTAssertEqual(answers("1797318900123456").first?.value, "2026-12-15T07:15:00.123456Z")
+        XCTAssertEqual(answers("1797318900123456789").first?.value, "2026-12-15T07:15:00.123456789Z")
+        XCTAssertEqual(answers("1797318900.5").first?.value, "2026-12-15T07:15:00.5Z")
+        XCTAssertEqual(answers("1797318900000").first?.value, "2026-12-15T07:15:00Z")
     }
 
     func testOtherDigitCountsAreNotEpochs() {

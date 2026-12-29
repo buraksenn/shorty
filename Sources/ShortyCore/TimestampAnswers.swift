@@ -78,9 +78,10 @@ struct PastedStamp {
         return nil
     }
 
-    /// The moment where it was written and where you are, then the same
+    /// The moment where it was written and where you are, and the same
     /// moment in the other machine form, since a pasted epoch is usually
-    /// wanted as a date and a pasted date as an epoch.
+    /// wanted as a date and a pasted date as an epoch. For an epoch the
+    /// machine form leads: the timestamp it names, not your clock.
     static func answers(for stamp: PastedStamp, display: MomentFormat) -> [Answer] {
         let utc = TimeZone(secondsFromGMT: 0) ?? display.localZone
         let date = stamp.date
@@ -113,7 +114,7 @@ struct PastedStamp {
                 display.relative(date, in: shown),
             ].joined(separator: " · "),
             copyText: display.iso8601(date, in: shown, fraction: stamp.fraction),
-            confidence: 90
+            confidence: stamp.epochUnit == nil ? 90 : 80
         )
 
         let other: Answer
@@ -127,8 +128,9 @@ struct PastedStamp {
                 value: iso,
                 valueDetail: "ISO 8601, UTC",
                 copyText: iso,
-                confidence: 80
+                confidence: 90
             )
+            return [other, local]
         } else {
             let seconds = String(Int64(date.timeIntervalSince1970)) + (stamp.fraction.isEmpty ? "" : ".\(stamp.fraction)")
             other = Answer(
