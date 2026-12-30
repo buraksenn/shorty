@@ -78,6 +78,9 @@ final class CommandCatalogTests: XCTestCase {
                 "Right Monitor",
                 "Cascade Windows",
                 "Cascade App Windows",
+                "Full Screen",
+                "Full Screen Left",
+                "Full Screen Right",
                 "Restore",
             ]
         )
@@ -102,6 +105,9 @@ final class CommandCatalogTests: XCTestCase {
                 "Center",
                 "Cascade Windows",
                 "Cascade App Windows",
+                "Full Screen",
+                "Full Screen Left",
+                "Full Screen Right",
                 "Restore",
             ]
         )
@@ -177,8 +183,11 @@ final class CommandCatalogTests: XCTestCase {
     /// Zones are searched inside Time rather than from here: the list is
     /// every zone on earth, and the top level would be nothing but cities.
     func testZonesAreNotSearchedFromTheTopLevel() {
-        XCTAssertTrue(root("tokyo").isEmpty)
-        XCTAssertTrue(root("sf").isEmpty)
+        // Other commands may match loosely (`sf` finds `Full Screen Left`);
+        // what must not show up is a zone from inside Time.
+        for query in ["tokyo", "sf"] {
+            XCTAssertFalse(root(query).contains { $0.title.hasPrefix("Time ›") }, query)
+        }
         XCTAssertTrue(root("time").contains { $0.title == "Time" })
     }
 
