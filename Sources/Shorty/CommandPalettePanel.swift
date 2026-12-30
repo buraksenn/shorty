@@ -76,8 +76,16 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
     var viewPresenter: ((CommandViewKind) -> Bool)?
     var settings: CommandBoxSettings = .default
     /// What the top level is built from. Only the root reads it: a list it
-    /// opens already holds its rows, and a search finds its own.
-    var rootData = CommandRootData()
+    /// opens already holds its rows, and a search finds its own. Redraws in
+    /// place when it changes on screen, such as the entry count while
+    /// something is copied with the box open.
+    var rootData = CommandRootData() {
+        didSet {
+            if box.isPresenting(self) {
+                updateResults(resetSelection: false)
+            }
+        }
+    }
 
     /// The top level, as opposed to a list opened from it.
     var isRoot: Bool {

@@ -124,6 +124,11 @@ final class ShortyBoxController: NSObject, NSWindowDelegate {
         panel.isVisible ? stack.last : nil
     }
 
+    /// Every level on screen, bottom first; empty while the box is hidden.
+    var visibleStack: [ShortyBoxContent] {
+        panel.isVisible ? stack : []
+    }
+
     var topRoute: ShortyBoxRoute? {
         topContent?.route
     }
