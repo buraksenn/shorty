@@ -11,6 +11,24 @@
 
 Every built-in hotkey can be rebound or switched off in [Hotkeys](#hotkeys). A bound key cannot be reused by an app shortcut.
 
+## Install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/cmlad/shorty/main/install.sh | bash
+```
+
+This downloads the latest release (Apple Silicon and Intel, macOS 13+), puts it in `/Applications` (or `~/Applications` without write access there), and starts it. Shorty turns on Launch at Login the first time it runs; switch it off in the menu.
+
+On first launch macOS asks for Accessibility access: allow Shorty in `System Settings > Privacy & Security > Accessibility`. The built-in hotkeys work right away. For your own shortcuts and snippets, start from the sample:
+
+```bash
+cp ~/.shorty/config.sample.yaml ~/.shorty/config.yaml
+```
+
+Run the same command again to update. Updates keep the Accessibility approval.
+
+To uninstall, quit Shorty from the menu, then delete `Shorty.app` and `~/.shorty`.
+
 ## 1. Global App Shortcuts
 
 Bind a global hotkey to a specific window. Example: `cmd+option+1` always brings your "project-a" VS Code window to the front, even if another VS Code window is focused or the target is minimized.
@@ -488,7 +506,8 @@ open ./dist/Shorty.app
 
 The app reads its config from `~/.shorty/config.yaml`. On launch it creates
 `~/.shorty` if missing and writes the bundled sample to
-`~/.shorty/config.sample.yaml`; copy it to start a config:
+`~/.shorty/config.sample.yaml`. Without a config Shorty runs the built-in
+hotkeys only; copy the sample to start one:
 
 ```bash
 cp ~/.shorty/config.sample.yaml ~/.shorty/config.yaml
@@ -499,6 +518,8 @@ If `~/.shorty/config.yaml` is missing, Shorty falls back to the old `~/config/sh
 Shorty reloads the config automatically when you save it.
 
 After code changes, run `./build-app.sh --install` to rebuild, replace `/Applications/Shorty.app`, and relaunch (set `SHORTY_INSTALL_DIR` to install elsewhere).
+
+`./build-app.sh --universal` builds an app that runs on both Apple Silicon and Intel Macs. It builds each architecture separately and merges them with `lipo`, so the Command Line Tools are enough; Xcode is not required.
 
 **Agents installing or relaunching Shorty:** launch it exactly as if the user double-clicked it in Finder, with `open /Applications/Shorty.app`. That hands the app to launchd, so it is not a child of your process and keeps running after the harness or terminal closes. `./build-app.sh --install` already relaunches it this way. Never start the raw binary inside the bundle, and never run it as a background `&` job, a supervised service, or anything else tied to the agent session.
 
@@ -534,6 +555,32 @@ the identity and falls back only if `codesign` refuses it.
 Approve Accessibility once more after the first signed build: the signature
 changes from ad-hoc to the new identity, which macOS sees as a new app. From
 then on the approval survives reinstalls.
+
+### Releasing
+
+Pushing a `v*` tag runs `.github/workflows/release.yml`. It builds a universal
+(arm64 + x86_64) app stamped with the tag's version, signs it, and publishes
+`Shorty.zip` on GitHub Releases, which `install.sh` downloads.
+
+```bash
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+Releases are signed with a self-signed identity kept in repo secrets, not a
+Developer ID. That is enough because `install.sh` downloads with `curl`, which
+does not quarantine the app, so Gatekeeper never checks it, and the fixed
+signature keeps Accessibility approval across updates. A zip downloaded in a
+browser is quarantined and blocked; point people at the install command.
+
+Create the secrets once, with the `gh` CLI logged in:
+
+```bash
+Packaging/make-signing-identity.sh --github-secret
+```
+
+Do not rerun it: a new identity changes the release signature, and everyone
+has to approve Accessibility again. The release fails rather than signing
+ad-hoc when the secrets are missing.
 
 ### Development Build
 

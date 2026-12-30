@@ -120,6 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         controller.start()
         reloadShortcutItems()
+        enableLaunchAtLoginOnFirstRun()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -422,6 +423,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         launchAtLoginItem.toolTip = status == .requiresApproval
             ? "Needs approval in System Settings > General > Login Items"
             : nil
+    }
+
+    /// Turns Launch at Login on the first time the app runs, so a coworker who
+    /// installs Shorty keeps it after a restart. Runs once; turning it off in
+    /// the menu sticks.
+    private func enableLaunchAtLoginOnFirstRun() {
+        let key = "didEnableLaunchAtLoginOnFirstRun"
+        guard Bundle.main.bundleURL.pathExtension == "app",
+              !UserDefaults.standard.bool(forKey: key) else {
+            return
+        }
+
+        UserDefaults.standard.set(true, forKey: key)
+        do {
+            if SMAppService.mainApp.status != .enabled {
+                try SMAppService.mainApp.register()
+            }
+        } catch {
+            Console().error("Launch at Login on first run failed: \(error.localizedDescription)")
+        }
+        updateLaunchAtLoginItem()
     }
 
     @objc

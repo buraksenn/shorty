@@ -95,7 +95,12 @@ public final class ShortyController {
 
     public func reloadConfig(reason: String) {
         do {
-            let configuration = try ConfigurationLoader.load(from: options.configURL)
+            // A fresh install has no config yet; that is not an error, so it
+            // runs on the defaults without the warning badge.
+            let configExists = FileManager.default.fileExists(atPath: options.configURL.path)
+            let configuration = configExists
+                ? try ConfigurationLoader.load(from: options.configURL)
+                : ConfigurationLoader.defaultConfiguration()
             try hotKeyCenter.replace(with: configuration.shortcuts)
             windowActivator.resetCache()
             windowSwitchingIndex.replaceShortcuts(configuration.shortcuts)
@@ -120,7 +125,9 @@ public final class ShortyController {
             }
 
             let snippetCount = configuration.snippetGroups.reduce(0) { $0 + $1.snippets.count }
-            let summary = "Loaded \(configuration.shortcuts.count) shortcut(s) and \(snippetCount) snippet(s)."
+            let summary = configExists
+                ? "Loaded \(configuration.shortcuts.count) shortcut(s) and \(snippetCount) snippet(s)."
+                : "No config yet. Built-in hotkeys active."
             console.info("\(summary) From \(options.configURL.path). Reason: \(reason).")
             configIssue = nil
             publishStatus(summary)

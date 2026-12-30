@@ -422,6 +422,20 @@ public struct WindowMatcher {
 }
 
 public enum ConfigurationLoader {
+    /// What Shorty runs with before the user writes a config: the built-in
+    /// hotkeys and no app shortcuts or snippets.
+    public static func defaultConfiguration() -> LoadedConfiguration {
+        let bindings = HotKeyBindings.default
+        return LoadedConfiguration(
+            shortcuts: [],
+            snippetGroups: [],
+            bindings: bindings,
+            commandBox: .default,
+            clipboard: .default,
+            numpadAliases: NumpadAliasResolver(claimedHotKeys: bindings.boundActions.map(\.hotKey))
+        )
+    }
+
     public static func load(from url: URL) throws -> LoadedConfiguration {
         let fileExtension = url.pathExtension.lowercased()
         guard fileExtension == "yaml" || fileExtension == "yml" else {

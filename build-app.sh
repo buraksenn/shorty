@@ -9,10 +9,13 @@ MACOS_DIR="${CONTENTS_DIR}/MacOS"
 RESOURCES_DIR="${CONTENTS_DIR}/Resources"
 
 INSTALL=0
+UNIVERSAL=0
 BUILD_ARGS=()
 for arg in "$@"; do
   if [[ "${arg}" == "--install" ]]; then
     INSTALL=1
+  elif [[ "${arg}" == "--universal" ]]; then
+    UNIVERSAL=1
   else
     BUILD_ARGS+=("${arg}")
   fi
@@ -26,19 +29,44 @@ rm -rf "${APP_DIR}"
 cd "${SCRIPT_DIR}"
 mkdir -p "${CLANG_MODULE_CACHE_PATH}" "${SWIFTPM_MODULECACHE_OVERRIDE}"
 
-"${SCRIPT_DIR}/build.sh" -c release ${BUILD_ARGS[@]+"${BUILD_ARGS[@]}"}
-
-BIN_DIR="$(swift build -c release ${BUILD_ARGS[@]+"${BUILD_ARGS[@]}"} --show-bin-path)"
-SHORTY_BIN="${BIN_DIR}/Shorty"
-
-if [[ ! -x "${SHORTY_BIN}" ]]; then
-  echo "Expected built binary at ${SHORTY_BIN}" >&2
-  exit 1
+# --universal builds each architecture on its own and merges them with lipo.
+# A single `swift build --arch arm64 --arch x86_64` would need full Xcode;
+# one arch at a time works with the command line tools too.
+if [[ "${UNIVERSAL}" -eq 1 ]]; then
+  ARCHES=(arm64 x86_64)
+else
+  ARCHES=("")
 fi
 
+SHORTY_BINS=()
+for arch in "${ARCHES[@]}"; do
+  ARCH_ARGS=(-c release)
+  if [[ -n "${arch}" ]]; then
+    ARCH_ARGS+=(--arch "${arch}")
+  fi
+  ARCH_ARGS+=(${BUILD_ARGS[@]+"${BUILD_ARGS[@]}"})
+
+  "${SCRIPT_DIR}/build.sh" "${ARCH_ARGS[@]}"
+  SHORTY_BIN="$(swift build "${ARCH_ARGS[@]}" --show-bin-path)/Shorty"
+  if [[ ! -x "${SHORTY_BIN}" ]]; then
+    echo "Expected built binary at ${SHORTY_BIN}" >&2
+    exit 1
+  fi
+  SHORTY_BINS+=("${SHORTY_BIN}")
+done
+
 mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}"
-cp "${SHORTY_BIN}" "${MACOS_DIR}/Shorty"
+if [[ "${UNIVERSAL}" -eq 1 ]]; then
+  lipo -create -output "${MACOS_DIR}/Shorty" "${SHORTY_BINS[@]}"
+else
+  cp "${SHORTY_BINS[0]}" "${MACOS_DIR}/Shorty"
+fi
 cp "${SCRIPT_DIR}/Packaging/Shorty-Info.plist" "${CONTENTS_DIR}/Info.plist"
+# Releases stamp the tag's version (SHORTY_VERSION=1.2.0) into the bundle.
+if [[ -n "${SHORTY_VERSION:-}" ]]; then
+  plutil -replace CFBundleShortVersionString -string "${SHORTY_VERSION}" "${CONTENTS_DIR}/Info.plist"
+  plutil -replace CFBundleVersion -string "${SHORTY_VERSION}" "${CONTENTS_DIR}/Info.plist"
+fi
 cp "${SCRIPT_DIR}/Config.sample.yaml" "${RESOURCES_DIR}/config.sample.yaml"
 "${SCRIPT_DIR}/Packaging/make-icon.sh" "${RESOURCES_DIR}/Shorty.icns"
 

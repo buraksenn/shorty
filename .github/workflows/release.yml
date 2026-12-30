@@ -1,0 +1,69 @@
+name: Release
+
+# Push a tag such as v0.2.0 to publish Shorty.zip on GitHub Releases, where
+# install.sh downloads the latest one from.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+
+    env:
+      SHORTY_SIGN_IDENTITY: Shorty Release Signing
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick the newest Xcode on the image
+        # `swift-tools-version: 6.0` needs Xcode 16 or later.
+        run: |
+          newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$newest" ]; then
+            sudo xcode-select -s "$newest"
+          fi
+          swift --version
+
+      - name: Import the signing identity
+        # Every release is signed with the same self-signed identity, so macOS
+        # keeps Accessibility approval across updates. Create it once with
+        # `Packaging/make-signing-identity.sh --github-secret`.
+        env:
+          P12: ${{ secrets.SHORTY_SIGNING_P12 }}
+          P12_PASSWORD: ${{ secrets.SHORTY_SIGNING_P12_PASSWORD }}
+        run: |
+          if [ -z "$P12" ] || [ -z "$P12_PASSWORD" ]; then
+            echo "::error::Missing SHORTY_SIGNING_P12 secrets. Run Packaging/make-signing-identity.sh --github-secret once."
+            exit 1
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password=$(openssl rand -hex 16)
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/identity.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/identity.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/identity.p12"
+
+      - name: Build the universal app
+        run: SHORTY_VERSION="${GITHUB_REF_NAME#v}" ./build-app.sh --universal
+
+      - name: Check architectures and signature
+        # build-app.sh falls back to ad-hoc signing; a release must not.
+        run: |
+          lipo -archs dist/Shorty.app/Contents/MacOS/Shorty | grep -q 'x86_64 arm64\|arm64 x86_64'
+          codesign --verify --strict dist/Shorty.app
+          codesign -dvv dist/Shorty.app 2>&1 | grep -Fq "Authority=$SHORTY_SIGN_IDENTITY"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ditto -c -k --keepParent dist/Shorty.app dist/Shorty.zip
+          gh release create "$GITHUB_REF_NAME" dist/Shorty.zip --title "Shorty ${GITHUB_REF_NAME#v}" --generate-notes
