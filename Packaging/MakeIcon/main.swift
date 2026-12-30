@@ -2,14 +2,18 @@
 // charcoal tile. Built and run by Packaging/make-icon.sh, together with
 // Sources/Shorty/CupGlyph.swift, so the icon is the menu bar cup itself.
 //
-// Usage: make-icon OUTPUT.icns
+// With ASSETS_DIR it also writes the README's copies of the icon and of the
+// menu bar cup on and off, so they change with the cup too.
+//
+// Usage: make-icon OUTPUT.icns [ASSETS_DIR]
 
 import AppKit
 
-guard CommandLine.arguments.count == 2 else {
-    fatalError("Usage: make-icon OUTPUT.icns")
+guard (2...3).contains(CommandLine.arguments.count) else {
+    fatalError("Usage: make-icon OUTPUT.icns [ASSETS_DIR]")
 }
 let output = URL(fileURLWithPath: CommandLine.arguments[1])
+let assets = CommandLine.arguments.count == 3 ? URL(fileURLWithPath: CommandLine.arguments[2]) : nil
 
 let canvas: CGFloat = 1024
 
@@ -91,4 +95,63 @@ try iconutil.run()
 iconutil.waitUntilExit()
 guard iconutil.terminationStatus == 0 else {
     fatalError("iconutil failed with status \(iconutil.terminationStatus)")
+}
+
+/// The menu bar cup, on or off, white on a dark rounded chip like a dark menu
+/// bar, so it reads on both light and dark pages.
+func renderMenuBarCup(filled: Bool) -> Data {
+    let size = NSSize(width: 120, height: 88)
+    let scale: CGFloat = 2
+    guard let bitmap = NSBitmapImageRep(
+        bitmapDataPlanes: nil,
+        pixelsWide: Int(size.width * scale),
+        pixelsHigh: Int(size.height * scale),
+        bitsPerSample: 8,
+        samplesPerPixel: 4,
+        hasAlpha: true,
+        isPlanar: false,
+        colorSpaceName: .deviceRGB,
+        bytesPerRow: 0,
+        bitsPerPixel: 0
+    ) else {
+        fatalError("Could not allocate the menu bar cup bitmap")
+    }
+    bitmap.size = size
+
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+    NSGraphicsContext.current?.imageInterpolation = .high
+
+    NSColor(srgbRed: 44 / 255, green: 44 / 255, blue: 46 / 255, alpha: 1).setFill()
+    NSBezierPath(roundedRect: NSRect(origin: .zero, size: size), xRadius: 18, yRadius: 18).fill()
+
+    let glyph = NSImage(size: CupGlyph.designBounds.size, flipped: false) { rect in
+        CupGlyph.draw(in: rect, filled: filled, color: .white)
+        return true
+    }
+    let height: CGFloat = 56
+    let width = height * CupGlyph.aspectRatio
+    glyph.draw(in: NSRect(x: (size.width - width) / 2, y: (size.height - height) / 2, width: width, height: height))
+
+    NSGraphicsContext.restoreGraphicsState()
+
+    guard let png = bitmap.representation(using: .png, properties: [:]) else {
+        fatalError("Could not encode the menu bar cup PNG")
+    }
+    return png
+}
+
+/// Writes only when the bytes differ, so a build leaves unchanged files alone.
+func writeIfChanged(_ data: Data, to url: URL) throws {
+    if (try? Data(contentsOf: url)) == data {
+        return
+    }
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try data.write(to: url)
+}
+
+if let assets {
+    try writeIfChanged(render(pixels: 256), to: assets.appendingPathComponent("icon.png"))
+    try writeIfChanged(renderMenuBarCup(filled: true), to: assets.appendingPathComponent("screenshots/cup-on.png"))
+    try writeIfChanged(renderMenuBarCup(filled: false), to: assets.appendingPathComponent("screenshots/cup-off.png"))
 }

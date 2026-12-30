@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the app icon from the same CupGlyph the menu bar draws, so the two
-# always match. Usage: Packaging/make-icon.sh OUTPUT.icns
+# always match. It also refreshes the README's icon and menu bar cup images in
+# assets/. Usage: Packaging/make-icon.sh OUTPUT.icns
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
@@ -18,4 +19,4 @@ swiftc -O \
   "${ROOT_DIR}/Sources/Shorty/CupGlyph.swift" \
   "${ROOT_DIR}/Packaging/MakeIcon/main.swift"
 
-"${BUILD_DIR}/make-icon" "$1"
+"${BUILD_DIR}/make-icon" "$1" "${ROOT_DIR}/assets"
