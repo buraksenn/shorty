@@ -5,15 +5,24 @@
 // With ASSETS_DIR it also writes the README's copies of the icon and of the
 // menu bar cup on and off, so they change with the cup too.
 //
-// Usage: make-icon OUTPUT.icns [ASSETS_DIR]
+// With --dev it draws Shorty Dev's icon instead: the same cup on an orange
+// tile, so a local build is never mistaken for the release in the Dock,
+// Finder or System Settings.
+//
+// Usage: make-icon [--dev] OUTPUT.icns [ASSETS_DIR]
 
 import AppKit
 
-guard (2...3).contains(CommandLine.arguments.count) else {
-    fatalError("Usage: make-icon OUTPUT.icns [ASSETS_DIR]")
+var arguments = Array(CommandLine.arguments.dropFirst())
+let dev = arguments.first == "--dev"
+if dev {
+    arguments.removeFirst()
 }
-let output = URL(fileURLWithPath: CommandLine.arguments[1])
-let assets = CommandLine.arguments.count == 3 ? URL(fileURLWithPath: CommandLine.arguments[2]) : nil
+guard (1...2).contains(arguments.count) else {
+    fatalError("Usage: make-icon [--dev] OUTPUT.icns [ASSETS_DIR]")
+}
+let output = URL(fileURLWithPath: arguments[0])
+let assets = arguments.count == 2 ? URL(fileURLWithPath: arguments[1]) : nil
 
 let canvas: CGFloat = 1024
 
@@ -24,6 +33,8 @@ let tileRadius: CGFloat = 185
 
 let ink = NSColor(srgbRed: 250 / 255, green: 250 / 255, blue: 250 / 255, alpha: 1)
 let charcoal = NSColor(srgbRed: 30 / 255, green: 30 / 255, blue: 32 / 255, alpha: 1)
+let devOrange = NSColor(srgbRed: 217 / 255, green: 119 / 255, blue: 6 / 255, alpha: 1)
+let tileColor = dev ? devOrange : charcoal
 
 /// The cup on its own clear layer, since the glyph cuts its gaps out of what
 /// is under it. Drawn lazily, so it renders at each bitmap's resolution.
@@ -41,7 +52,7 @@ func drawTile() {
     shadow.shadowOffset = NSSize(width: 0, height: -10)
     shadow.shadowBlurRadius = 24
     shadow.set()
-    charcoal.setFill()
+    tileColor.setFill()
     shape.fill()
     NSGraphicsContext.restoreGraphicsState()
 }

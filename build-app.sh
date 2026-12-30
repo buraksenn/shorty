@@ -3,10 +3,6 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CACHE_DIR="${SCRIPT_DIR}/.cache"
-APP_DIR="${SCRIPT_DIR}/dist/Shorty.app"
-CONTENTS_DIR="${APP_DIR}/Contents"
-MACOS_DIR="${CONTENTS_DIR}/MacOS"
-RESOURCES_DIR="${CONTENTS_DIR}/Resources"
 
 INSTALL=0
 UNIVERSAL=0
@@ -20,6 +16,23 @@ for arg in "$@"; do
     BUILD_ARGS+=("${arg}")
   fi
 done
+
+# A local install is Shorty Dev: its own bundle ID, so macOS keeps a separate
+# Accessibility approval and switching between it and the release never asks
+# again, and an orange icon so the two are not mistaken for each other. It
+# reads the same config and clipboard history as the release. Both share the
+# executable name, so quitting `Shorty` stops whichever copy is running.
+if [[ "${INSTALL}" -eq 1 ]]; then
+  APP_NAME="Shorty Dev"
+  BUNDLE_ID="dev.shorty.Shorty.dev"
+else
+  APP_NAME="Shorty"
+  BUNDLE_ID="dev.shorty.Shorty"
+fi
+APP_DIR="${SCRIPT_DIR}/dist/${APP_NAME}.app"
+CONTENTS_DIR="${APP_DIR}/Contents"
+MACOS_DIR="${CONTENTS_DIR}/MacOS"
+RESOURCES_DIR="${CONTENTS_DIR}/Resources"
 
 export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-${CACHE_DIR}/clang}"
 export SWIFTPM_MODULECACHE_OVERRIDE="${SWIFTPM_MODULECACHE_OVERRIDE:-${CACHE_DIR}/swiftpm}"
@@ -62,13 +75,24 @@ else
   cp "${SHORTY_BINS[0]}" "${MACOS_DIR}/Shorty"
 fi
 cp "${SCRIPT_DIR}/Packaging/Shorty-Info.plist" "${CONTENTS_DIR}/Info.plist"
+plutil -replace CFBundleIdentifier -string "${BUNDLE_ID}" "${CONTENTS_DIR}/Info.plist"
+plutil -replace CFBundleName -string "${APP_NAME}" "${CONTENTS_DIR}/Info.plist"
+plutil -replace CFBundleDisplayName -string "${APP_NAME}" "${CONTENTS_DIR}/Info.plist"
 # Releases stamp the tag's version (SHORTY_VERSION=1.2.0) into the bundle.
+# Shorty Dev stamps where it was built from, such as 0.3.0-2-g1a2b3c4-dirty.
+if [[ -z "${SHORTY_VERSION:-}" && "${INSTALL}" -eq 1 ]]; then
+  SHORTY_VERSION="$(git -C "${SCRIPT_DIR}" describe --tags --always --dirty 2>/dev/null | sed 's/^v//')"
+fi
 if [[ -n "${SHORTY_VERSION:-}" ]]; then
   plutil -replace CFBundleShortVersionString -string "${SHORTY_VERSION}" "${CONTENTS_DIR}/Info.plist"
   plutil -replace CFBundleVersion -string "${SHORTY_VERSION}" "${CONTENTS_DIR}/Info.plist"
 fi
 cp "${SCRIPT_DIR}/Config.sample.yaml" "${RESOURCES_DIR}/config.sample.yaml"
-"${SCRIPT_DIR}/Packaging/make-icon.sh" "${RESOURCES_DIR}/Shorty.icns"
+if [[ "${INSTALL}" -eq 1 ]]; then
+  "${SCRIPT_DIR}/Packaging/make-icon.sh" --dev "${RESOURCES_DIR}/Shorty.icns"
+else
+  "${SCRIPT_DIR}/Packaging/make-icon.sh" "${RESOURCES_DIR}/Shorty.icns"
+fi
 
 # A stable signing identity keeps the app's designated requirement the same
 # across rebuilds, so macOS does not drop Accessibility approval on reinstall.
@@ -92,7 +116,7 @@ echo "Built ${APP_DIR}"
 
 if [[ "${INSTALL}" -eq 1 ]]; then
   INSTALL_DIR="${SHORTY_INSTALL_DIR:-/Applications}"
-  INSTALL_APP="${INSTALL_DIR}/Shorty.app"
+  INSTALL_APP="${INSTALL_DIR}/${APP_NAME}.app"
 
   if pgrep -x Shorty >/dev/null 2>&1; then
     pkill -x Shorty || true

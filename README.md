@@ -716,11 +716,16 @@ If `~/.shorty/config.yaml` is missing, Shorty falls back to the old `~/config/sh
 
 Shorty reloads the config automatically when you save it.
 
-After code changes, run `./build-app.sh --install` to rebuild, replace `/Applications/Shorty.app`, and relaunch (set `SHORTY_INSTALL_DIR` to install elsewhere).
+After code changes, run `./build-app.sh --install` to rebuild and install **Shorty Dev** as `/Applications/Shorty Dev.app` (set `SHORTY_INSTALL_DIR` to install elsewhere). Shorty Dev is your local build next to the release:
+
+- Its own bundle ID (`dev.shorty.Shorty.dev`), so macOS keeps a separate Accessibility approval for it and switching between Dev and the release never asks again.
+- An orange icon, and a small hammer on the menu bar cup, so the two are not mistaken for each other.
+- The same config and clipboard history as the release. Only one runs at a time: `--install` and `install.sh` quit whichever is running, and Dev's menu has `Switch to Shorty` to go back to the release.
+- It does not turn on Launch at Login, so the Mac always starts the release.
 
 `./build-app.sh --universal` builds an app that runs on both Apple Silicon and Intel Macs. It builds each architecture separately and merges them with `lipo`, so the Command Line Tools are enough; Xcode is not required.
 
-**Agents installing or relaunching Shorty:** launch it exactly as if the user double-clicked it in Finder, with `open /Applications/Shorty.app`. That hands the app to launchd, so it is not a child of your process and keeps running after the harness or terminal closes. `./build-app.sh --install` already relaunches it this way. Never start the raw binary inside the bundle, and never run it as a background `&` job, a supervised service, or anything else tied to the agent session.
+**Agents installing or relaunching Shorty:** launch it exactly as if the user double-clicked it in Finder, with `open "/Applications/Shorty Dev.app"` for a local build or `open /Applications/Shorty.app` for the release. That hands the app to launchd, so it is not a child of your process and keeps running after the harness or terminal closes. `./build-app.sh --install` already relaunches it this way. Never start the raw binary inside the bundle, and never run it as a background `&` job, a supervised service, or anything else tied to the agent session.
 
 #### Accessibility Permission
 

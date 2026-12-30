@@ -8,6 +8,9 @@ import AppKit
 /// cup sits still when the state changes. That room alone left the empty cup
 /// low in the bar, so half as much again goes under it: the empty cup sits
 /// a little low and the full one a little high, rather than either by a lot.
+///
+/// Shorty Dev carries a small circled D in the top-right corner, beside the
+/// steam, so a local build is never mistaken for the release.
 enum StatusIcon {
     private enum Metrics {
         /// Chosen so the canvas, room underneath included, fits a 22pt bar.
@@ -15,6 +18,10 @@ enum StatusIcon {
         static let padding: CGFloat = 1
         static let bottomRoom = glyphHeight * CupGlyph.steamRoomFraction / 2
         static let badgePointSize: CGFloat = 9
+        static let devMarkPointSize: CGFloat = 6.5
+        /// Extra width on Dev's canvas, so its mark sits beside the steam
+        /// rather than over the cup.
+        static let devMarkRoom: CGFloat = 3
         /// Clear space cut around the badge so it does not merge with the cup.
         static let badgeHalo: CGFloat = 1.2
     }
@@ -22,7 +29,7 @@ enum StatusIcon {
     static func cup(filled: Bool, warning: Bool = false) -> NSImage {
         let glyph = NSSize(width: Metrics.glyphHeight * CupGlyph.aspectRatio, height: Metrics.glyphHeight)
         let canvas = NSSize(
-            width: glyph.width + Metrics.padding * 2,
+            width: glyph.width + Metrics.padding * 2 + (ShortyChannel.isDev ? Metrics.devMarkRoom : 0),
             height: glyph.height + Metrics.bottomRoom + Metrics.padding * 2
         )
 
@@ -33,6 +40,9 @@ enum StatusIcon {
                 filled: filled,
                 color: .black
             )
+            if ShortyChannel.isDev {
+                drawDevMark(in: canvas)
+            }
             if warning {
                 drawBadge(in: canvas)
             }
@@ -46,11 +56,30 @@ enum StatusIcon {
     }
 
     private static func accessibilityDescription(filled: Bool, warning: Bool) -> String {
+        let name = ShortyChannel.appName
         switch (filled, warning) {
-        case (_, true): return "Shorty, config failed to load"
-        case (true, false): return "Shorty, keeping the Mac awake"
-        case (false, false): return "Shorty"
+        case (_, true): return "\(name), config failed to load"
+        case (true, false): return "\(name), keeping the Mac awake"
+        case (false, false): return name
         }
+    }
+
+    /// A circled D in the top-right corner, level with the steam.
+    private static func drawDevMark(in canvas: NSSize) {
+        let configuration = NSImage.SymbolConfiguration(pointSize: Metrics.devMarkPointSize, weight: .bold)
+
+        guard let mark = NSImage(systemSymbolName: "d.circle.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(configuration) else {
+            return
+        }
+
+        let rect = NSRect(
+            x: canvas.width - mark.size.width,
+            y: canvas.height - mark.size.height,
+            width: mark.size.width,
+            height: mark.size.height
+        )
+        drawCutOut(mark, in: rect)
     }
 
     /// A warning triangle in the bottom-right corner, over the saucer, with
@@ -75,11 +104,16 @@ enum StatusIcon {
             height: badge.size.height
         )
 
-        // The badge's own silhouette, grown by the halo, punched out of the cup.
+        drawCutOut(badge, in: badgeRect)
+    }
+
+    /// Draws `symbol` with its own silhouette, grown by the halo, punched out
+    /// of the cup first, so the two do not merge.
+    private static func drawCutOut(_ symbol: NSImage, in rect: NSRect) {
         for dx in [-Metrics.badgeHalo, 0, Metrics.badgeHalo] {
             for dy in [-Metrics.badgeHalo, 0, Metrics.badgeHalo] {
-                badge.draw(
-                    in: badgeRect.offsetBy(dx: dx, dy: dy),
+                symbol.draw(
+                    in: rect.offsetBy(dx: dx, dy: dy),
                     from: .zero,
                     operation: .destinationOut,
                     fraction: 1
@@ -87,6 +121,6 @@ enum StatusIcon {
             }
         }
 
-        badge.draw(in: badgeRect)
+        symbol.draw(in: rect)
     }
 }
