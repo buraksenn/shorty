@@ -4,6 +4,10 @@ hotkeys:
   clipboard-menu: cmd+shift+v
   snippets-menu: cmd+shift+b
   command-box: option+space
+  # Off by default: the command box opens the pad, and cmd+e in the
+  # clipboard picker sends the selected entry to it. Bind a key to open it
+  # from anywhere:
+  #   scratch-pad: cmd+shift+e
   # Off by default. To switch windows instead of apps, bind its keys:
   #   window-switcher:
   #     all-windows: cmd+tab

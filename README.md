@@ -111,7 +111,7 @@ Leaving a coding agent working through a long session? Turn on `Caffeinate` from
 
 ### And a few more
 
-- **Scratch pad** (`cmd+shift+e`): a plain-text page to clean up text before it goes anywhere.
+- **Scratch pad**: a plain-text page to clean up text before it goes anywhere. Open it from the command box, or send a clipboard entry to it with `cmd+e`.
 - **App shortcuts**: one key per app, or per window, such as one project in your editor.
 
 ## Make It Yours

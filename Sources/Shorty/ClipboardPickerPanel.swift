@@ -62,6 +62,9 @@ final class ClipboardPickerPanelController: NSObject, ShortyBoxContent, NSTableV
     private var onCancel: (() -> Void)?
     private var onDelete: ((ClipboardItem) -> Void)?
     private var onTogglePin: ((ClipboardItem) -> Void)?
+    /// Sends the selected entry's text to the scratch pad (`cmd+e`). Only
+    /// when the picker pastes: inserting into the command box has no pad.
+    var onSendToScratchPad: ((String) -> Void)?
     private var closesBoxOnSelect = true
     private var savedSelection: NSRange?
     private var sourceIconCache: [String: NSImage] = [:]
@@ -125,6 +128,12 @@ final class ClipboardPickerPanelController: NSObject, ShortyBoxContent, NSTableV
 
         if flags == .command, UInt32(event.keyCode) == UInt32(kVK_ANSI_Period) {
             return togglePinSelectedHistoryItem()
+        }
+
+        if flags == .command, UInt32(event.keyCode) == UInt32(kVK_ANSI_E), closesBoxOnSelect,
+           let text = selectedTextForScratchPad, let send = onSendToScratchPad {
+            send(text)
+            return true
         }
 
         switch UInt32(event.keyCode) {
@@ -363,7 +372,7 @@ final class ClipboardPickerPanelController: NSObject, ShortyBoxContent, NSTableV
             if let optionHint = optionReturnHint {
                 parts.append(optionHint)
             }
-            parts += ["⇧↩ join", "⌘. pin", "⇧⌘E pad", "⇧⌫ delete"]
+            parts += ["⇧↩ join", "⌘. pin", "⌘E pad", "⇧⌫ delete"]
         } else {
             parts = ["↩ insert"]
         }
@@ -839,11 +848,9 @@ final class ClipboardPickerPanelController: NSObject, ShortyBoxContent, NSTableV
         searchField.currentEditor()?.selectedRange = range
     }
 
-    /// What is selected, for the scratch pad to open on.
-    ///
-    /// Nil when the row is not something with text in it, which is what
-    /// tells the pad's hotkey to behave as it does everywhere else.
-    var selectedTextForScratchPad: String? {
+    /// What is selected, for the scratch pad to open on. Nil when the row is
+    /// not something with text in it.
+    private var selectedTextForScratchPad: String? {
         guard entries.indices.contains(selectedIndex) else {
             return nil
         }

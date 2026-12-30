@@ -241,6 +241,7 @@ The picker is a floating panel with a search box. Choosing an item pastes it int
 | `option+return` | Paste as plain text (no formatting) |
 | `shift+return` | Trim each line, drop empty lines, join with no separator, save as a new history item, and paste |
 | `cmd+.` | Pin or unpin the selected history entry |
+| `cmd+e` | Send the selected entry to the [scratch pad](#scratch-pad) |
 | `shift+backspace` | Delete the selected history entry |
 | `cmd+v` / `cmd+c` / `cmd+x` / `cmd+a` | Edit the search field |
 
@@ -445,14 +446,14 @@ Verbose mode also prints `appWindowIndex`, `document`, `url`, `identifier`, `exe
 
 A page to work text over before it goes anywhere. The pasteboard is a bad
 workbench — every intermediate step overwrites the thing being worked on — so
-`cmd+shift+e` opens a plain-text page that stays as it was left: paste
-something in, reshape it, and copy out the version you wanted. The command box
-reaches it too, as `Scratch Pad`.
+the pad is a plain-text page that stays as it was left: paste something in,
+reshape it, and copy out the version you wanted. Open it from the command box
+as `Scratch Pad`. It has no global key unless you give it one, such as
+`scratch-pad: cmd+shift+e` under `hotkeys`.
 
-Inside the clipboard picker, the pad's hotkey (`cmd+shift+e`) sends the
-selected entry to the pad; `escape` comes back to the picker. Text is added
-after what is already there rather than replacing it, so the pad can collect
-several pieces.
+Inside the clipboard picker, `cmd+e` sends the selected entry to the pad;
+`escape` comes back to the picker. Text is added after what is already there
+rather than replacing it, so the pad can collect several pieces.
 
 | Key | Does |
 | --- | --- |
