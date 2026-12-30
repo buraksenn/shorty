@@ -623,13 +623,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// Settings reach every list, since Time reads its zones from them. The
+    /// root data is only gathered for the top level, the one list that reads it.
     private func refreshCommandPaletteData(_ palette: CommandPalettePanelController) {
         palette.settings = controller.loadedCommandBox
-        palette.historyCount = controller.clipboardItemCount()
-        palette.keepAwake = controller.isKeepAwakeActive
-        palette.windowHotKeys = controller.loadedBindings.windowMoves
-        palette.applications = applicationIndex.current()
-        palette.applicationOpens = recentApps.opens()
+
+        guard palette.isRoot else {
+            return
+        }
+
+        palette.rootData = CommandRootData(
+            historyCount: controller.clipboardItemCount(),
+            keepAwake: controller.isKeepAwakeActive,
+            windowHotKeys: controller.loadedBindings.windowMoves,
+            applications: applicationIndex.current(),
+            applicationOpens: recentApps.opens()
+        )
     }
 
     private static func pickerMode(for kind: ClipboardMenuKind) -> ClipboardPickerMode {

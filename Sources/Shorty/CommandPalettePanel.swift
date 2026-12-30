@@ -2,6 +2,27 @@ import AppKit
 import Carbon
 import ShortyCore
 
+/// What the top level of the command box is built from, supplied by the app.
+struct CommandRootData {
+    /// Only the entry count is shown; the picker does the browsing.
+    var historyCount = 0
+    var keepAwake = false
+    /// Bound window keys, shown beside the Window rows.
+    var windowHotKeys: [WindowMoveBinding: KeyCombo] = [:]
+    /// The apps installed on the machine, supplied by the app so the scan is
+    /// shared and kept between openings.
+    var applications: [InstalledApplication] = []
+    /// How often each app has been opened, which lifts the ones you use.
+    var applicationOpens: [String: Int] = [:]
+}
+
+/// Where the Files list finds its rows.
+@MainActor
+private struct FileSources {
+    let searcher = FileSearcher()
+    let recent = RecentFileStore()
+}
+
 @MainActor
 final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFieldDelegate {
     private enum Metrics {
@@ -44,8 +65,8 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
     private let listSymbolName: String?
     /// Set when the rows come from a search rather than from a fixed list.
     private let search: CommandSearchKind?
-    private let fileSearcher = FileSearcher()
-    private let recentFiles = RecentFileStore()
+    /// Spotlight and the files opened here, for the Files list only.
+    private let files: FileSources?
     private var pendingInsertionRange: NSRange?
     private var savedSelection: NSRange?
     private var selectionRangeAfterRefocus: NSRange?
@@ -54,16 +75,14 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
     /// Presents the bespoke views a list cannot render, such as the picker.
     var viewPresenter: ((CommandViewKind) -> Bool)?
     var settings: CommandBoxSettings = .default
-    /// Only the entry count is shown; the picker does the browsing.
-    var historyCount = 0
-    var keepAwake = false
-    /// Bound window keys, shown beside the Window rows.
-    var windowHotKeys: [WindowMoveBinding: KeyCombo] = [:]
-    /// The apps installed on the machine, supplied by the app so the scan is
-    /// shared and kept between openings.
-    var applications: [InstalledApplication] = []
-    /// How often each app has been opened, which lifts the ones you use.
-    var applicationOpens: [String: Int] = [:]
+    /// What the top level is built from. Only the root reads it: a list it
+    /// opens already holds its rows, and a search finds its own.
+    var rootData = CommandRootData()
+
+    /// The top level, as opposed to a list opened from it.
+    var isRoot: Bool {
+        listEntries == nil && search == nil
+    }
 
     convenience init(box: ShortyBoxController) {
         self.init(box: box, listEntries: nil, title: nil, symbolName: nil)
@@ -82,6 +101,7 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
         self.listSymbolName = symbolName
         self.search = search
         self.mapView = search == .timeZones ? WorldMapView(frame: .zero) : nil
+        self.files = search == .files ? FileSources() : nil
         super.init()
 
         icons.didLoad = { [weak self] in
@@ -138,7 +158,7 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
     }
 
     func boxDidDismiss() {
-        fileSearcher.cancel()
+        files?.searcher.cancel()
         searchField.stringValue = ""
         pendingInsertionRange = nil
         savedSelection = nil
@@ -392,7 +412,9 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
 
         switch search {
         case .files:
-            searchFiles(query: query)
+            if let files {
+                searchFiles(query: query, in: files)
+            }
             return
         case .timeZones:
             // Local work, so the answer is ready in the same breath as the
@@ -409,12 +431,12 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
             entries = CommandCatalog.rootEntries(
                 query: query,
                 settings: settings,
-                historyCount: historyCount,
-                keepAwake: keepAwake,
+                historyCount: rootData.historyCount,
+                keepAwake: rootData.keepAwake,
                 screenCount: NSScreen.screens.count,
-                windowHotKeys: windowHotKeys,
-                applications: applications,
-                applicationOpens: applicationOpens
+                windowHotKeys: rootData.windowHotKeys,
+                applications: rootData.applications,
+                applicationOpens: rootData.applicationOpens
             )
         }
 
@@ -433,21 +455,21 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
     /// Spotlight answers in its own time, so the rows that are already on
     /// screen stay until it does: emptying the list on every keystroke would
     /// make the box flicker through a search.
-    private func searchFiles(query: String) {
+    private func searchFiles(query: String, in files: FileSources) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard !trimmed.isEmpty else {
-            showRecentFiles()
+            showRecentFiles(from: files)
             return
         }
 
         if trimmed.count < FileSearcher.minimumQueryLength {
-            fileSearcher.cancel()
+            files.searcher.cancel()
             show(entries: [CommandEntry(id: "files.hint", title: "Keep typing…")])
             return
         }
 
-        fileSearcher.search(trimmed) { [weak self] hits in
+        files.searcher.search(trimmed) { [weak self] hits in
             guard let self, searchField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed else {
                 return
             }
@@ -461,11 +483,11 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
     /// With nothing typed, what you opened through Shorty, then what the
     /// machine opened last. Yours lead: a short list of things you came to
     /// this box for beats everything the Mac has touched.
-    private func showRecentFiles() {
-        let own = recentFiles.recent().map(FileHit.init(path:))
+    private func showRecentFiles(from files: FileSources) {
+        let own = files.recent.recent().map(FileHit.init(path:))
         show(entries: CommandCatalog.fileEntries(own))
 
-        fileSearcher.recentlyOpened { [weak self] hits in
+        files.searcher.recentlyOpened { [weak self] hits in
             guard let self, searchField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 return
             }
@@ -802,9 +824,6 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
             search: search
         )
         list.settings = settings
-        list.historyCount = historyCount
-        list.applications = applications
-        list.applicationOpens = applicationOpens
         list.actionHandler = actionHandler
         list.pickerRequestHandler = pickerRequestHandler
         list.viewPresenter = viewPresenter
