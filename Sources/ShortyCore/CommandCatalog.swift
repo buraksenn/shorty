@@ -168,6 +168,7 @@ public enum CommandCatalog {
         snippetGroups: [SnippetGroup] = [],
         keepAwake: Bool = false,
         screenCount: Int = 1,
+        windowHotKeys: [WindowMoveBinding: KeyCombo] = [:],
         applications: [InstalledApplication] = [],
         applicationOpens: [String: Int] = [:]
     ) -> [CommandEntry] {
@@ -180,6 +181,7 @@ public enum CommandCatalog {
             snippetGroups: snippetGroups,
             keepAwake: keepAwake,
             screenCount: screenCount,
+            windowHotKeys: windowHotKeys,
             applications: applications,
             applicationOpens: applicationOpens
         )
@@ -264,6 +266,7 @@ public enum CommandCatalog {
         snippetGroups: [SnippetGroup],
         keepAwake: Bool,
         screenCount: Int,
+        windowHotKeys: [WindowMoveBinding: KeyCombo],
         applications: [InstalledApplication] = [],
         applicationOpens: [String: Int] = [:]
     ) -> [CommandEntry] {
@@ -312,7 +315,7 @@ public enum CommandCatalog {
                 id: "window",
                 title: "Window",
                 detail: "Arrange focused window",
-                destination: .list(windowEntries(screenCount: screenCount)),
+                destination: .list(windowEntries(screenCount: screenCount, hotKeys: windowHotKeys)),
                 keywords: ["layout", "position", "arrange"],
                 symbolName: "macwindow"
             ),
@@ -374,93 +377,155 @@ public enum CommandCatalog {
     /// corners and centre, then the monitor moves, and the undo last. The
     /// monitor moves are left out with a single display, where they can only
     /// report that there is nowhere to go.
-    private static func windowEntries(screenCount: Int) -> [CommandEntry] {
+    ///
+    /// Each row draws where the window will end up, and shows its hotkey when
+    /// one is bound.
+    private static func windowEntries(
+        screenCount: Int,
+        hotKeys: [WindowMoveBinding: KeyCombo]
+    ) -> [CommandEntry] {
+        func entry(
+            _ id: String,
+            _ title: String,
+            _ command: WindowMoveCommand,
+            _ symbolName: String,
+            _ extraKeywords: [String]
+        ) -> CommandEntry {
+            let binding = WindowMoveBinding.allCases.first { $0.command == command }
+            return CommandEntry(
+                id: "window.\(id)",
+                title: title,
+                detail: binding.flatMap { hotKeys[$0] }?.displayString,
+                action: .moveWindow(command),
+                keywords: ["window", "move"] + extraKeywords,
+                symbolName: symbolName
+            )
+        }
+
         var entries = [
-            windowEntry("maximize", "Maximize", .maximize, ["full", "fill"]),
-            windowEntry(
+            entry("maximize", "Maximize", .maximize, "rectangle.inset.filled", ["full", "fill"]),
+            entry(
                 "almost-maximize",
                 "Almost Maximize",
                 .almostMaximize,
+                "rectangle.center.inset.filled",
                 ["nearly", "centre", "center", "big"]
             ),
-            windowEntry("larger", "Make Larger", .resize(WindowGeometryPlanner.resizeStep), ["bigger", "grow", "expand", "wider"]),
-            windowEntry("smaller", "Make Smaller", .resize(-WindowGeometryPlanner.resizeStep), ["shrink", "reduce", "narrower"]),
-            windowEntry("left-half", "Left Half", .cycleHalf(.left), ["half", "split"]),
-            windowEntry("right-half", "Right Half", .cycleHalf(.right), ["half", "split"]),
-            windowEntry("top-half", "Top Half", .cycleHalf(.up), ["half", "split", "upper"]),
-            windowEntry("bottom-half", "Bottom Half", .cycleHalf(.down), ["half", "split", "lower"]),
-            windowEntry("top-left", "Top Left Quarter", .corner(.topLeft), ["quarter", "corner"]),
-            windowEntry("top-right", "Top Right Quarter", .corner(.topRight), ["quarter", "corner"]),
-            windowEntry("bottom-left", "Bottom Left Quarter", .corner(.bottomLeft), ["quarter", "corner"]),
-            windowEntry("bottom-right", "Bottom Right Quarter", .corner(.bottomRight), ["quarter", "corner"]),
-            windowEntry("center", "Center", .center, ["centre", "middle", "third"]),
+            entry(
+                "larger",
+                "Make Larger",
+                .resize(WindowGeometryPlanner.resizeStep),
+                "plus.rectangle",
+                ["bigger", "grow", "expand", "wider"]
+            ),
+            entry(
+                "smaller",
+                "Make Smaller",
+                .resize(-WindowGeometryPlanner.resizeStep),
+                "minus.rectangle",
+                ["shrink", "reduce", "narrower"]
+            ),
+            entry("left-half", "Left Half", .cycleHalf(.left), "rectangle.lefthalf.inset.filled", ["half", "split"]),
+            entry("right-half", "Right Half", .cycleHalf(.right), "rectangle.righthalf.inset.filled", ["half", "split"]),
+            entry("top-half", "Top Half", .cycleHalf(.up), "rectangle.tophalf.inset.filled", ["half", "split", "upper"]),
+            entry(
+                "bottom-half",
+                "Bottom Half",
+                .cycleHalf(.down),
+                "rectangle.bottomhalf.inset.filled",
+                ["half", "split", "lower"]
+            ),
+            entry("top-left", "Top Left Quarter", .corner(.topLeft), "rectangle.inset.topleft.filled", ["quarter", "corner"]),
+            entry("top-right", "Top Right Quarter", .corner(.topRight), "rectangle.inset.topright.filled", ["quarter", "corner"]),
+            entry(
+                "bottom-left",
+                "Bottom Left Quarter",
+                .corner(.bottomLeft),
+                "rectangle.inset.bottomleft.filled",
+                ["quarter", "corner"]
+            ),
+            entry(
+                "bottom-right",
+                "Bottom Right Quarter",
+                .corner(.bottomRight),
+                "rectangle.inset.bottomright.filled",
+                ["quarter", "corner"]
+            ),
+            entry("center", "Center", .center, "viewfinder", ["centre", "middle", "third"]),
         ]
 
         if screenCount > 1 {
             entries.append(
-                windowEntry("left-monitor", "Left Monitor", .moveToMonitor(.left), ["display", "screen", "monitor"])
+                entry(
+                    "left-monitor",
+                    "Left Monitor",
+                    .moveToMonitor(.left),
+                    "rectangle.lefthalf.inset.filled.arrow.left",
+                    ["display", "screen", "monitor"]
+                )
             )
             entries.append(
-                windowEntry("right-monitor", "Right Monitor", .moveToMonitor(.right), ["display", "screen", "monitor"])
+                entry(
+                    "right-monitor",
+                    "Right Monitor",
+                    .moveToMonitor(.right),
+                    "rectangle.righthalf.inset.filled.arrow.right",
+                    ["display", "screen", "monitor"]
+                )
             )
         }
 
         entries.append(
-            windowEntry(
+            entry(
                 "cascade",
                 "Cascade Windows",
                 .cascade(.space),
+                "square.stack.3d.down.right",
                 ["stack", "arrange", "tile", "all", "desktop", "space", "overlap"]
             )
         )
         entries.append(
-            windowEntry(
+            entry(
                 "cascade-app",
                 "Cascade App Windows",
                 .cascade(.application),
+                "macwindow.on.rectangle",
                 ["stack", "arrange", "app", "same", "application"]
             )
         )
+        // Edge to edge, unlike the inset halves: full screen leaves no margin.
         entries.append(
-            windowEntry("full-screen", "Full Screen", .fullScreen(.entire), ["fullscreen", "entire", "whole", "exit"])
+            entry(
+                "full-screen",
+                "Full Screen",
+                .fullScreen(.entire),
+                "arrow.up.left.and.arrow.down.right",
+                ["fullscreen", "entire", "whole", "exit"]
+            )
         )
         entries.append(
-            windowEntry(
+            entry(
                 "full-screen-left",
                 "Full Screen Left",
                 .fullScreen(.left),
+                "rectangle.lefthalf.filled",
                 ["fullscreen", "tile", "split", "side"]
             )
         )
         entries.append(
-            windowEntry(
+            entry(
                 "full-screen-right",
                 "Full Screen Right",
                 .fullScreen(.right),
+                "rectangle.righthalf.filled",
                 ["fullscreen", "tile", "split", "side"]
             )
         )
         entries.append(
-            windowEntry("restore", "Restore", .restore, ["undo", "revert", "back", "original"])
+            entry("restore", "Restore", .restore, "arrow.uturn.backward", ["undo", "revert", "back", "original"])
         )
 
         return entries
-    }
-
-    private static func windowEntry(
-        _ id: String,
-        _ title: String,
-        _ command: WindowMoveCommand,
-        _ extraKeywords: [String],
-        detail: String? = nil
-    ) -> CommandEntry {
-        CommandEntry(
-            id: "window.\(id)",
-            title: title,
-            detail: detail,
-            action: .moveWindow(command),
-            keywords: ["window", "move"] + extraKeywords
-        )
     }
 
     /// Local and UTC always; anything else comes from the config.

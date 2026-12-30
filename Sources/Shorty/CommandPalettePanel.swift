@@ -56,6 +56,8 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
     /// Only the entry count is shown; the picker does the browsing.
     var historyCount = 0
     var keepAwake = false
+    /// Bound window keys, shown beside the Window rows.
+    var windowHotKeys: [WindowMoveBinding: KeyCombo] = [:]
     /// The apps installed on the machine, supplied by the app so the scan is
     /// shared and kept between openings.
     var applications: [InstalledApplication] = []
@@ -382,6 +384,7 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
                 historyCount: historyCount,
                 keepAwake: keepAwake,
                 screenCount: NSScreen.screens.count,
+                windowHotKeys: windowHotKeys,
                 applications: applications,
                 applicationOpens: applicationOpens
             )

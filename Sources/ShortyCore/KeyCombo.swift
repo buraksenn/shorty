@@ -65,6 +65,41 @@ public struct KeyCombo: Hashable, Sendable {
         return flags.intersection(interesting) == cgEventFlags
     }
 
+    /// The combo the way macOS menus print it, such as `⌃⌥⌘←`: modifiers in
+    /// Apple's order, then the key.
+    public var displayString: String {
+        var result = ""
+
+        if modifiers & UInt32(controlKey) != 0 {
+            result += "⌃"
+        }
+
+        if modifiers & UInt32(optionKey) != 0 {
+            result += "⌥"
+        }
+
+        if modifiers & UInt32(shiftKey) != 0 {
+            result += "⇧"
+        }
+
+        if modifiers & UInt32(cmdKey) != 0 {
+            result += "⌘"
+        }
+
+        let key = normalizedValue.split(separator: "+").last.map(String.init) ?? ""
+        return result + (Self.keyGlyphs[key] ?? key.uppercased())
+    }
+
+    private static let keyGlyphs: [String: String] = [
+        "left": "←", "right": "→", "up": "↑", "down": "↓",
+        "return": "↩", "enter": "↩", "tab": "⇥", "space": "Space",
+        "escape": "⎋", "esc": "⎋", "delete": "⌫", "forwarddelete": "⌦",
+        "home": "↖", "end": "↘", "pageup": "⇞", "pagedown": "⇟",
+        "minus": "-", "equal": "=", "comma": ",", "period": ".", "slash": "/",
+        "backslash": "\\", "semicolon": ";", "quote": "'", "grave": "`",
+        "leftbracket": "[", "rightbracket": "]",
+    ]
+
     public static func parse(_ rawValue: String) throws -> KeyCombo {
         let tokens = rawValue
             .split(separator: "+")

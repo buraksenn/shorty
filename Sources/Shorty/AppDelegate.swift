@@ -605,6 +605,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         palette.settings = controller.loadedCommandBox
         palette.historyCount = controller.clipboardItemCount()
         palette.keepAwake = controller.isKeepAwakeActive
+        palette.windowHotKeys = controller.loadedBindings.windowMoves
         palette.applications = applicationIndex.current()
         palette.applicationOpens = recentApps.opens()
     }
