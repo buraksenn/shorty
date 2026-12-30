@@ -72,8 +72,10 @@ Shorty ${version} is installed in ${app} and running: look for the cup in the me
 First install only:
   1. Allow Shorty in System Settings > Privacy & Security > Accessibility
      (macOS asks on first launch). Updates keep this approval.
-  2. Built-in hotkeys work right away. For your own shortcuts and snippets:
-       cp ~/.shorty/config.sample.yaml ~/.shorty/config.yaml
+  2. Try option+space (command box), cmd+shift+v (clipboard history)
+     and ctrl+option+arrows (snap windows).
+  3. For your own app keys, snippets and clocks:
+       https://github.com/cmlad/shorty#make-it-yours
 
 Rerun the same command to update.
 EOF

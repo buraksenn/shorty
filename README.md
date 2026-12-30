@@ -1,15 +1,25 @@
-# Shorty
+<p align="center">
+  <img src="assets/icon.png" width="128" alt="Shorty icon">
+</p>
 
-`Shorty` is a small macOS menu bar utility. It does four things:
+<h1 align="center">Shorty</h1>
 
-| # | Feature | Hotkey |
-| --- | --- | --- |
-| 1 | [Global app shortcuts](#1-global-app-shortcuts): bind a hotkey to a specific window, not just an app | configured in YAML |
-| 2 | [Window switcher](#2-window-switcher): switch between windows, not apps | Off by default |
-| 3 | [Clipboard manager + snippets](#3-clipboard-manager--snippets): searchable clipboard history and YAML snippets | `cmd+shift+v`, `cmd+shift+b` |
-| 4 | [Command box](#4-command-box): run what Shorty can do, convert what you type | `option+space` |
+<p align="center">
+  <b>A keyboard launcher for your Mac that keeps everything on your Mac.</b><br>
+  Command box, instant answers, clipboard history, snippets and window snapping in one small menu bar app.<br>
+  No account. No cloud. Open source.
+</p>
 
-Every built-in hotkey can be rebound or switched off in [Hotkeys](#hotkeys). A bound key cannot be reused by an app shortcut.
+<p align="center">
+  <img src="assets/screenshots/desktop.jpg" width="900" alt="The Shorty command box open over the desktop">
+</p>
+
+## Why Shorty
+
+- **Private by default.** No account, no sign-in, no telemetry. Your clipboard history stays in a file on your Mac, and copies that password managers mark as secret are never stored. The one feature that goes online, link previews, is off until you turn it on.
+- **Small and readable.** One Swift app with no third-party services, so anyone, including your security team, can read all of it.
+- **Works the moment it starts.** No setup and no config needed: press `option+space`.
+- **Keyboard first.** Everything has a key, every key can be changed, and anything you don't want can be switched off.
 
 ## Install
 
@@ -17,19 +27,200 @@ Every built-in hotkey can be rebound or switched off in [Hotkeys](#hotkeys). A b
 curl -fsSL https://raw.githubusercontent.com/cmlad/shorty/main/install.sh | bash
 ```
 
-This downloads the latest release (Apple Silicon and Intel, macOS 13+), puts it in `/Applications` (or `~/Applications` without write access there), and starts it. Shorty turns on Launch at Login the first time it runs; switch it off in the menu.
+Then allow Shorty in **System Settings → Privacy & Security → Accessibility** when macOS asks. That's it: look for the cup in the menu bar.
 
-On first launch macOS asks for Accessibility access: allow Shorty in `System Settings > Privacy & Security > Accessibility`. The built-in hotkeys work right away. For your own shortcuts and snippets, start from the sample:
+- Runs on macOS 13 or later, Apple Silicon and Intel.
+- Installs to `/Applications` (or `~/Applications` if you cannot write there) and starts at login. Turn that off with `Launch at Login` in the menu.
+- **Update:** run the same command again. You keep the Accessibility approval.
+- **Uninstall:** quit Shorty from the menu, then delete `Shorty.app` and `~/.shorty`.
 
-```bash
-cp ~/.shorty/config.sample.yaml ~/.shorty/config.yaml
+Use the command rather than downloading the zip from the Releases page: macOS blocks apps downloaded in a browser unless they are notarized by Apple, and Shorty is not.
+
+## Tour
+
+### `option+space`: the command box
+
+Open an app, find a file, move a window, or start the clipboard history. Type a few letters and search reaches into every list, so `ca` finds Calculator, Calendar and `Window › Cascade Windows` alike.
+
+<table>
+  <tr>
+    <td><img src="assets/screenshots/command-box.png" alt="The command box"></td>
+    <td><img src="assets/screenshots/search.png" alt="Searching for ca across apps and commands"></td>
+  </tr>
+</table>
+
+| Key | Does |
+| --- | --- |
+| `return` | Run or open the selection |
+| `right` / `left` | Go into a list / come back |
+| `escape` | Back one level, then close |
+
+[Everything in the command box →](#command-box)
+
+### Answers as you type
+
+Type or paste a sum, a unit, a size, a date, a time in another city or a timestamp, and the answer appears before you finish. `return` copies it.
+
+<table>
+  <tr>
+    <td><img src="assets/screenshots/answer-units.png" alt="70 kg × 9.5 m/s² is 665 N"></td>
+    <td><img src="assets/screenshots/answer-transfer.png" alt="1.5 GB / 6.6 MB/s is 3 minutes 47 seconds"></td>
+  </tr>
+  <tr>
+    <td><img src="assets/screenshots/answer-time-zone.png" alt="tomorrow at 10am in sf, shown in your zone"></td>
+    <td><img src="assets/screenshots/answer-epoch.png" alt="An epoch timestamp read as a date"></td>
+  </tr>
+</table>
+
+A few to try: `15% off 80`, `3pm pst in rome`, `days until dec 25`, `5 ft in cm`, `255 in hex`, `1765432100`.
+
+[Everything it understands →](#answers)
+
+### World clocks
+
+`Time ›` in the command box lists your cities on a world map, with each one's offset from UTC. Add your team's cities in the config.
+
+<p align="center">
+  <img src="assets/screenshots/time-map.png" width="720" alt="World clocks on a map">
+</p>
+
+[Time zones →](#time-zones)
+
+### `cmd+shift+v`: clipboard history and snippets
+
+Everything you copy, searchable: text, links, images (found by the words in them), and files. Snippets you write in the config sit on top, and pinned items never expire.
+
+<p align="center">
+  <img src="assets/screenshots/clipboard.png" width="720" alt="Clipboard history with snippets, pinned items and an image preview">
+</p>
+
+| Key | Does |
+| --- | --- |
+| `return` | Paste into the app you were in |
+| `option+return` | Paste as plain text |
+| `cmd+.` | Pin or unpin |
+| `cmd+shift+b` | Open just the snippets |
+
+[Clipboard and snippets →](#clipboard-manager--snippets)
+
+### `ctrl+option+arrows`: window snapping
+
+Halves, quarters, thirds, center, maximize and moving between monitors, all from the keyboard. Every command is also in the command box under `Window ›`, with its key next to it.
+
+<p align="center">
+  <img src="assets/screenshots/window-commands.png" width="720" alt="Window commands with their hotkeys">
+</p>
+
+| Key | Does |
+| --- | --- |
+| `ctrl+option+left` / `right` / `up` / `down` | Snap to that half; press again to move to the next monitor |
+| `ctrl+option+cmd+up` | Maximize |
+| `ctrl+option+c` | Center |
+| `ctrl+option+delete` | Put it back where it was |
+
+[All window commands →](#window-movement)
+
+### Window switcher (off by default)
+
+A `cmd+tab` that switches between windows instead of apps, in the order you last used them. It is off by default so `cmd+tab` keeps working the way macOS does. To turn it on, add this to `~/.shorty/config.yaml`:
+
+```yaml
+hotkeys:
+  window-switcher:
+    all-windows: cmd+tab      # every window
+    current-app: cmd+grave    # windows of the app you are in
 ```
 
-Run the same command again to update. Updates keep the Accessibility approval.
+Any keys with a modifier work, if you would rather keep `cmd+tab` for macOS. To turn it off again, remove those lines or write `window-switcher: off`.
 
-To uninstall, quit Shorty from the menu, then delete `Shorty.app` and `~/.shorty`.
+[How the switcher works →](#window-switcher)
 
-## 1. Global App Shortcuts
+### Caffeinate: keep the Mac awake
+
+Leaving a coding agent working through a long task while you step away? Turn on `Caffeinate` from the menu bar or the command box (`option+space`, type `caf`, `return`), and the Mac won't go to sleep halfway through the session. The screen still turns off on its own schedule, the same as `caffeinate -i` in a terminal, but there's no extra terminal to keep open and nothing to remember to wrap around the command. It works just as well for long builds and downloads.
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="assets/screenshots/cup-off.png" width="80" alt="Empty cup: Caffeinate off"></td>
+    <td align="center"><img src="assets/screenshots/cup-on.png" width="80" alt="Full, steaming cup: Caffeinate on"></td>
+  </tr>
+  <tr>
+    <td align="center">Off: the Mac sleeps as usual</td>
+    <td align="center">On: the Mac stays awake</td>
+  </tr>
+</table>
+
+You can always see whether it is on: the cup in the menu bar fills with coffee and steams, and the command box shows a green dot next to `Caffeinate`. Turn it off the same way. It also ends when Shorty quits, so a forgotten Caffeinate never outlives the app.
+
+### And a few more
+
+- **Scratch pad** (`cmd+shift+e`): a plain-text page to clean up text before it goes anywhere.
+- **App shortcuts**: one key per app, or per window, such as one VS Code project. See below.
+
+## Make It Yours
+
+Shorty reads `~/.shorty/config.yaml` and reloads it whenever you save, so there is no restart. With no file at all, everything above already works except the window switcher. This is a good first config: change the apps to yours and delete what you don't want.
+
+```yaml
+# One key per app: brings it to the front.
+shortcuts:
+  browser:
+    hotkey: cmd+option+1
+    bundle-id: com.google.Chrome
+  slack:
+    hotkey: cmd+option+2
+    bundle-id: com.tinyspeck.slackmacgap
+
+# Text you paste often. A name with a list under it becomes a folder.
+snippets:
+  Email: me@example.com
+  Replies:
+    Thanks: Thanks, I'll take a look today.
+
+# Your team's cities in the Time list.
+command-box:
+  timezones:
+    - New York
+    - London
+    - Tokyo
+
+# Change or switch off any built-in key.
+hotkeys:
+  window-switcher:
+    all-windows: cmd+tab
+```
+
+- **Find an app's `bundle-id`** with `Show Windows` in the menu bar, which lists every open window with its bundle ID and title. Or ask macOS: `osascript -e 'id of app "Slack"'`.
+- **One window, not the whole app:** add `title-contains: project-a` to a shortcut. [App shortcuts](#global-app-shortcuts) lists every way to pick a window.
+- **Mistakes are safe.** If the file has an error, the cup in the menu bar gets a warning sign, the menu says what is wrong, and Shorty keeps running with what last loaded.
+- **Every option, with its default,** is in `~/.shorty/config.sample.yaml`, which Shorty keeps up to date. Copy what you need from it rather than the whole file, whose example shortcuts point at made-up windows.
+
+## FAQ
+
+**Nothing happens when I press a window key, or app shortcuts do nothing.**
+Shorty needs Accessibility access to see and move windows. Open it from the menu bar (`Open Accessibility Settings`) and make sure Shorty is switched on. App shortcuts also only bring forward an app that is already running; to start an app, type its name in the command box.
+
+**`option+space` opens Raycast or Alfred instead.**
+Only one app can have a key. Change the other app's key, or give Shorty another one:
+```yaml
+hotkeys:
+  command-box: cmd+space   # after you free it in System Settings → Keyboard → Keyboard Shortcuts → Spotlight
+```
+
+**macOS says Shorty "cannot be opened" or "is damaged".**
+The zip was downloaded in a browser. Install with the command under [Install](#install) instead.
+
+**Where is my clipboard history, and how do I clear it?**
+In `~/Library/Application Support/Shorty/` on your Mac, and nowhere else. It keeps 30 days or 1 GB, whichever comes first, and you can change both. Delete a single entry with `shift+backspace` in the picker.
+
+**How do I turn a feature off?**
+Set its key to `off` under `hotkeys`. With no key, the feature does not run at all. See [Hotkeys](#hotkeys).
+
+---
+
+## Reference
+
+### Global App Shortcuts
 
 Bind a global hotkey to a specific window. Example: `cmd+option+1` always brings your "project-a" VS Code window to the front, even if another VS Code window is focused or the target is minimized.
 
@@ -47,7 +238,7 @@ shortcuts:
 
 Each key under `shortcuts` is the shortcut id shown in logs and in the window switcher. `Config.sample.yaml` has an example for every matcher.
 
-### Shortcut Fields
+#### Shortcut Fields
 
 - `hotkey`: Global shortcut like `cmd+option+1`, `ctrl+shift+f3`, `cmd+alt+space`.
 - `bundle-id`: Exact macOS bundle identifier, e.g. `com.microsoft.VSCode`.
@@ -62,13 +253,13 @@ Each key under `shortcuts` is the shortcut id shown in logs and in the window sw
 
 At least one matcher must be set: `bundle-id`, `app-name-regex`, `executable-path-prefix`, `title-regex`, `title-contains`, `document-regex`, `url-regex`, or `identifier-regex`.
 
-### Finding Match Values
+#### Finding Match Values
 
-List current windows and their match values:
+The menu bar `Show Windows` item lists the open windows and their match values. From a terminal, which needs Accessibility approval for the terminal app itself:
 
 ```bash
-./.build/arm64-apple-macosx/debug/Shorty --list-windows
-./.build/arm64-apple-macosx/debug/Shorty --list-windows --verbose
+/Applications/Shorty.app/Contents/MacOS/Shorty --list-windows
+/Applications/Shorty.app/Contents/MacOS/Shorty --list-windows --verbose
 ```
 
 Plain mode prints one block per accessible window:
@@ -79,7 +270,7 @@ Window title: Project
 Best match value: file:///Users/example/project/file.txt
 ```
 
-Verbose mode also prints `appWindowIndex`, `document`, `url`, `identifier`, `executablePath`, `role` / `subrole`, `position` / `size`, and `minimized`. The menu bar `Show Windows` item shows the same list.
+Verbose mode also prints `appWindowIndex`, `document`, `url`, `identifier`, `executablePath`, `role` / `subrole`, `position` / `size`, and `minimized`.
 
 If you already know the app name:
 
@@ -88,16 +279,16 @@ osascript -e 'id of app "Visual Studio Code"'
 mdls -name kMDItemCFBundleIdentifier -r /Applications/Visual\ Studio\ Code.app
 ```
 
-### Tips
+#### Tips
 
 - VS Code usually exposes enough title text for project-level matching.
 - Cursor, Zed, and other editors may expose a more useful `document` or `url` than `title`; check with `--list-windows --verbose`.
 - If you run multiple installs with the same bundle ID, match the install with `executable-path-prefix` and leave out window-title matchers.
 - If an app does not expose useful window metadata, combine `bundle-id` with a broader `title-regex`.
 
-## 2. Window Switcher
+### Window Switcher
 
-Off by default, so `cmd+tab` stays the macOS app switcher. To switch between windows instead, bind its keys in `~/.shorty/config.yaml` and choose `Reload Config` from the menu bar:
+Off by default, so `cmd+tab` stays the macOS app switcher. Turn it on by binding its keys in `~/.shorty/config.yaml`:
 
 ```yaml
 hotkeys:
@@ -106,18 +297,18 @@ hotkeys:
     current-app: cmd+grave
 ```
 
-With those keys:
+| Config key | Suggested hotkey | Action |
+| --- | --- | --- |
+| `all-windows` | `cmd+tab` | Show all windows in last-use order |
+| `current-app` | `cmd+tilde/backquote` | Show windows of the current app in last-use order |
 
-| Hotkey | Action |
-| --- | --- |
-| `cmd+tab` | Show all windows in last-use order |
-| `cmd+tilde/backquote` | Show windows of the current app in last-use order |
+Bind one or both, to any key with a modifier. The examples below assume the suggested keys.
 
 Keep holding Command and press Tab or tilde/backquote again to move down. Shift-Tab moves up. Release Command to activate the selected window. Escape cancels.
 
 If a window matches a configured app shortcut, the switcher shows that shortcut id before the title. Shortcuts that depend on document, URL, or identifier metadata are labeled once Shorty's background metadata cache has refreshed.
 
-### Window Movement
+#### Window Movement
 
 Rectangle-style hotkeys for the focused window. The config name of each is in
 brackets, for the `hotkeys.window-movement` block.
@@ -150,7 +341,7 @@ Windows stay clear of the menu bar and Dock. An app that refuses to resize is
 put back where it was, rather than left moved, and Shorty says which app
 refused.
 
-## 3. Clipboard Manager + Snippets
+### Clipboard Manager + Snippets
 
 | Hotkey | Action |
 | --- | --- |
@@ -180,7 +371,7 @@ modifiers work on click too, and `shift` wins over `cmd`, which wins over
 `option`. Deleting is on `shift+backspace` rather than `cmd+backspace`, which
 the search box needs for deleting to the start of the line.
 
-### Clipboard History
+#### Clipboard History
 
 - Keeps unpinned history for **30 days** up to **1 GB** total, without duplicates, loaded in pages as you scroll. Set your own retention with:
 
@@ -241,7 +432,7 @@ the search box needs for deleting to the start of the line.
   rather than deleted.
 - The right-hand pane shows the entry in full, with its source, type, size and when it was copied.
 
-### Snippets
+#### Snippets
 
 Snippets live in the YAML config. A key with a text value is a snippet; a key
 with a mapping is a group of snippets (one level deep):
@@ -263,7 +454,7 @@ Snippets sit above the clipboard history in the picker. The picker opens on the
 newest history entry, so snippets are one `up` away and never in the way.
 
 
-## 4. Command Box
+### Command Box
 
 `option+space` opens the command box. It lists what Shorty can do, so there is
 nothing to memorise, and converts what you type as you type it.
@@ -306,7 +497,7 @@ Inside the command box, `cmd+shift+v` / `cmd+shift+b` open the clipboard / snipp
 
 To turn the command box off, set `command-box: off` under `hotkeys`. Shorty then leaves `option+space` to other apps, and an app shortcut may use it.
 
-## Scratch Pad
+### Scratch Pad
 
 A page to work text over before it goes anywhere. The pasteboard is a bad
 workbench — every intermediate step overwrites the thing being worked on — so
@@ -333,7 +524,7 @@ formatting from wherever it came from. It is kept across restarts, but it is
 one page and not a note: copying out does not clear it, and nothing is
 versioned. The footer counts lines, words and characters.
 
-## Hotkeys
+### Hotkeys
 
 Every built-in key lives in an optional top-level `hotkeys` section. Set a key to rebind it, or to `off` to unbind it:
 
@@ -357,7 +548,8 @@ hotkeys:
     right-monitor: ctrl+option+cmd+right
 ```
 
-- A binding you leave out keeps its default key. Only an explicit `off` unbinds one, so an upgrade never silently removes a feature. `false`, `none` and an empty value also work.
+- A binding you leave out keeps its default key. Only an explicit `off` unbinds one. `false`, `none` and an empty value also work.
+- The window switcher has no default keys: it stays off until you bind them, as above.
 - `window-switcher` and `window-movement` take their own keys, or `off` to unbind the whole group in one line.
 - No key, no feature: an unbound action is not registered at all, and its background work never starts. With both `window-switcher` keys off, the global event tap and the window index stay down. With `clipboard-menu`, `snippets-menu`, and `command-box` all off, Shorty stops recording clipboard history, since nothing can show it.
 - Switcher keys need a modifier, because the switcher cycles while you hold it.
@@ -365,7 +557,7 @@ hotkeys:
 
 Bindings apply on config reload, so no restart is needed.
 
-## Answers
+### Answers
 
 Whatever you type or paste into the command box is read as a question, and the
 answers sit above the commands, up to three, surest first. The left side of an
@@ -390,7 +582,7 @@ copy it. `return` copies the answer; numbers come without grouping commas.
 | `5 km + 300 m`, `100km / 20km/hr`, `1.5 GB / 10 MB/s`, `70 kg × 9.5 m/s²` | the quantity or duration it comes to, in a named unit (665 N) or else in base units (`kg·m·s`) |
 | `tomorrow at 10am + (100km / 20km/hr)`, `today 10am + 5h > now + 12h` | the moment, or `true`/`false` |
 
-### One grammar
+#### One grammar
 
 Everything is read by one grammar with parentheses, where each value has a
 type: a number, an amount of something (a length, a speed, a data size…), a
@@ -416,7 +608,7 @@ distance divided by a speed is a duration you can add to a moment.
 - `in`, `to` and `as` convert: to a zone (`in tokyo`), a unit (`in miles`,
   `in hours`) or a base (`in hex`).
 
-### Times and dates
+#### Times and dates
 
 Every time is shown with its day, and every zone with its city and offset:
 `Today, Tue Dec 15 · Los Angeles (PST, UTC-8)`. When you name no zone, the
@@ -444,7 +636,7 @@ left side says it read the time in yours.
   microseconds (16) and nanoseconds (19), ISO 8601, email and HTTP dates, and
   log stamps.
 
-### Units and data sizes
+#### Units and data sizes
 
 Lengths, weights, temperatures, volumes, speeds, areas, energy, pressure,
 angles and power, with their usual names and abbreviations. With no unit
@@ -461,7 +653,7 @@ left side names the unit and how many bytes it holds, and the answer gives the
 other base and the exact byte count: `1.5 GB` is `1.4 GiB`, 1,500,000,000
 bytes.
 
-### What gets no answer
+#### What gets no answer
 
 Anything that does not read in full: a half-typed sum, `3pm pst in`, a
 division by zero, `km + kg`. A bare number (`42`) answers itself, and a city
@@ -472,7 +664,7 @@ a bare `5m`) is shown, but `return` stays with the first command under it,
 since the guess is as often the start of a search; `↑` selects the answer.
 With no command under it, the guess is selected.
 
-## Time Zones
+### Time Zones
 
 `Time` shows your own zone, named after its city, and UTC. Add more by name, no
 identifiers needed:
@@ -500,15 +692,15 @@ to it. The list opens on your own zone wherever it sits in that order, since
 the other cities are read against the time where you are. Typing selects the
 best match instead.
 
-## Setup
+### Setup
 
-### Requirements
+#### Requirements
 
 - macOS 13+
 - Swift 6 / Xcode command line tools
 - Accessibility permission
 
-### Build and Run the App
+#### Build and Run the App
 
 ```bash
 ./build-app.sh
@@ -518,11 +710,7 @@ open ./dist/Shorty.app
 The app reads its config from `~/.shorty/config.yaml`. On launch it creates
 `~/.shorty` if missing and writes the bundled sample to
 `~/.shorty/config.sample.yaml`. Without a config Shorty runs the built-in
-hotkeys only; copy the sample to start one:
-
-```bash
-cp ~/.shorty/config.sample.yaml ~/.shorty/config.yaml
-```
+hotkeys only; [Make It Yours](#make-it-yours) has a starting point.
 
 If `~/.shorty/config.yaml` is missing, Shorty falls back to the old `~/config/shorty.yaml` path. Move that file to `~/.shorty/config.yaml` when you want the hidden folder.
 
@@ -534,11 +722,11 @@ After code changes, run `./build-app.sh --install` to rebuild, replace `/Applica
 
 **Agents installing or relaunching Shorty:** launch it exactly as if the user double-clicked it in Finder, with `open /Applications/Shorty.app`. That hands the app to launchd, so it is not a child of your process and keeps running after the harness or terminal closes. `./build-app.sh --install` already relaunches it this way. Never start the raw binary inside the bundle, and never run it as a background `&` job, a supervised service, or anything else tied to the agent session.
 
-### Accessibility Permission
+#### Accessibility Permission
 
 On first launch macOS should prompt for Accessibility access. The menu bar `Open Accessibility Settings` item links to the pane. If Shorty is not listed, add it manually in `System Settings > Privacy & Security > Accessibility` (add `dist/Shorty.app` for the app, or the raw binary when running from `.build`).
 
-### Signing
+#### Signing
 
 `build-app.sh` signs the app ad-hoc by default. An ad-hoc signature changes with
 every build, so macOS treats each reinstall as a different app and drops its
@@ -567,7 +755,7 @@ Approve Accessibility once more after the first signed build: the signature
 changes from ad-hoc to the new identity, which macOS sees as a new app. From
 then on the approval survives reinstalls.
 
-### Releasing
+#### Releasing
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`. It builds a universal
 (arm64 + x86_64) app stamped with the tag's version, signs it, and publishes
@@ -593,7 +781,7 @@ Do not rerun it: a new identity changes the release signature, and everyone
 has to approve Accessibility again. The release fails rather than signing
 ad-hoc when the secrets are missing.
 
-### Development Build
+#### Development Build
 
 ```bash
 ./build.sh   # build
@@ -602,7 +790,7 @@ ad-hoc when the secrets are missing.
 
 If the project directory moved and SwiftPM has stale module-cache paths, `build.sh` cleans and retries once.
 
-### Command Line
+#### Command Line
 
 ```text
 Shorty [--config PATH]                       Run (default config: ~/.shorty/config.yaml)
@@ -611,7 +799,7 @@ Shorty --list-windows [--verbose]            Print accessible windows and match 
 Shorty --help
 ```
 
-### Menu Bar
+#### Menu Bar
 
 The icon is a cup, which fills with coffee and steams while `Caffeinate` is
 on. If the config fails to load, a warning triangle sits in the cup's corner
