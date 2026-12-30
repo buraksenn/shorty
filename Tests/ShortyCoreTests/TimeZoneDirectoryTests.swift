@@ -69,7 +69,7 @@ final class TimeZoneDirectoryTests: XCTestCase {
         let row = try XCTUnwrap(rows("").first { $0.title == "San Francisco" })
 
         // The offset belongs to the second line, so the clock is alone.
-        XCTAssertEqual(row.trailing, "2025-11-18 08:00:00")
+        XCTAssertEqual(row.trailing, "08:00:00")
         // The city is named because the row is called something else.
         XCTAssertEqual(row.detail, "Los Angeles · United States · UTC-8")
         // Copying still takes the offset along.

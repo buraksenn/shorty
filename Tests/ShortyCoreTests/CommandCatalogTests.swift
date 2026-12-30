@@ -220,7 +220,10 @@ final class CommandCatalogTests: XCTestCase {
 
         XCTAssertEqual(zones.map(\.title), ["San Francisco", "Tokyo"])
         // The clock sits at the end of the row and the offset underneath.
-        XCTAssertEqual(zones.first { $0.title == "Tokyo" }?.trailing, "1970-01-01 09:00:00")
+        XCTAssertEqual(zones.first { $0.title == "Tokyo" }?.trailing, "09:00:00")
+        XCTAssertNil(zones.first { $0.title == "Tokyo" }?.trailingDetail)
+        // Still the 31st in San Francisco when Madrid is on the 1st.
+        XCTAssertEqual(zones.first { $0.title == "San Francisco" }?.trailingDetail, "Yesterday")
         XCTAssertEqual(zones.first { $0.title == "Tokyo" }?.detail, "Japan · UTC+9")
 
         let searched = CommandCatalog.timeZoneEntries(

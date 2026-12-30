@@ -58,8 +58,11 @@ final class CommandBoxSettingsTests: XCTestCase {
         )
 
         // The clock sits at the end of the row without its offset, which the
-        // line underneath carries; copying takes the offset along.
-        XCTAssertEqual(zones.first?.trailing, "2023-11-14 14:13:20")
+        // line underneath carries; copying takes the date and offset along.
+        XCTAssertEqual(zones.first?.trailing, "14:13:20")
+        XCTAssertNil(zones.first?.trailingDetail)
+        // Already the 15th in Kolkata while it is the 14th in Caracas.
+        XCTAssertEqual(zones.first { $0.title == "India" }?.trailingDetail, "Tomorrow")
         XCTAssertEqual(zones.first?.detail, "Los Angeles · United States · UTC-8")
         XCTAssertEqual(zones.first?.action, .copyText("2023-11-14 14:13:20 UTC-8"))
     }

@@ -953,6 +953,13 @@ private final class CommandPaletteEntryRowView: NSView {
         static let detailedHeight: CGFloat = 46
         static let detailedTitleSpacing: CGFloat = 2
         static let detailedPathFontSize: CGFloat = 11
+        /// The clock beside a zone is the answer, so it reads larger than
+        /// the name, centred on both lines.
+        static let detailedTrailingFontSize: CGFloat = 18
+        static let dayTagFontSize: CGFloat = 11
+        static let dayTagSpacing: CGFloat = 8
+        static let dayTagHorizontalPadding: CGFloat = 6
+        static let dayTagVerticalPadding: CGFloat = 2
         /// Room for the scroller, which floats over the rows rather than
         /// taking space of its own: without it the clock loses its seconds.
         static let scrollerAllowance: CGFloat = 12
@@ -1304,8 +1311,8 @@ private final class CommandPaletteEntryRowView: NSView {
 
         if let trailing = entry.trailing {
             let valueField = NSTextField(labelWithString: trailing)
-            valueField.font = Self.detailFont
-            valueField.textColor = .secondaryLabelColor
+            valueField.font = Self.detailedTrailingFont
+            valueField.textColor = isSelected ? .labelColor : .secondaryLabelColor
             valueField.lineBreakMode = .byTruncatingTail
             valueField.translatesAutoresizingMaskIntoConstraints = false
             valueField.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
@@ -1316,12 +1323,29 @@ private final class CommandPaletteEntryRowView: NSView {
                     equalTo: trailingAnchor,
                     constant: -(Metrics.horizontalPadding + Metrics.scrollerAllowance)
                 ),
-                valueField.firstBaselineAnchor.constraint(equalTo: titleField.firstBaselineAnchor),
+                valueField.centerYAnchor.constraint(equalTo: centerYAnchor),
+            ])
+
+            // A day other than today stands out as a tag before the clock;
+            // the same day goes unsaid.
+            if let day = entry.trailingDetail {
+                let tag = Self.dayTag(day)
+                addSubview(tag)
+
+                NSLayoutConstraint.activate([
+                    tag.trailingAnchor.constraint(equalTo: valueField.leadingAnchor, constant: -Metrics.dayTagSpacing),
+                    tag.centerYAnchor.constraint(equalTo: valueField.centerYAnchor),
+                    tag.leadingAnchor.constraint(
+                        greaterThanOrEqualTo: titleField.trailingAnchor,
+                        constant: Metrics.detailSpacing
+                    ),
+                ])
+            } else {
                 valueField.leadingAnchor.constraint(
                     greaterThanOrEqualTo: titleField.trailingAnchor,
                     constant: Metrics.detailSpacing
-                ),
-            ])
+                ).isActive = true
+            }
         }
 
         let pathField = NSTextField(labelWithString: entry.detail ?? "")
@@ -1344,6 +1368,31 @@ private final class CommandPaletteEntryRowView: NSView {
             pathField.trailingAnchor.constraint(equalTo: titleField.trailingAnchor),
             pathField.topAnchor.constraint(equalTo: centerYAnchor, constant: Metrics.detailedTitleSpacing / 2),
         ])
+    }
+
+    private static func dayTag(_ text: String) -> NSView {
+        let pill = NSView()
+        pill.wantsLayer = true
+        pill.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.25).cgColor
+        pill.layer?.cornerRadius = 4
+        pill.translatesAutoresizingMaskIntoConstraints = false
+        pill.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+
+        let label = NSTextField(labelWithString: text)
+        label.font = .systemFont(ofSize: Metrics.dayTagFontSize, weight: .semibold)
+        label.textColor = .labelColor
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        pill.addSubview(label)
+
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: pill.leadingAnchor, constant: Metrics.dayTagHorizontalPadding),
+            label.trailingAnchor.constraint(equalTo: pill.trailingAnchor, constant: -Metrics.dayTagHorizontalPadding),
+            label.topAnchor.constraint(equalTo: pill.topAnchor, constant: Metrics.dayTagVerticalPadding),
+            label.bottomAnchor.constraint(equalTo: pill.bottomAnchor, constant: -Metrics.dayTagVerticalPadding),
+        ])
+
+        return pill
     }
 
     required init?(coder: NSCoder) {
@@ -1380,6 +1429,11 @@ private final class CommandPaletteEntryRowView: NSView {
     private static let titleFont = NSFont.systemFont(ofSize: Metrics.titleFontSize, weight: .regular)
     private static let selectedTitleFont = NSFont.systemFont(ofSize: Metrics.titleFontSize, weight: .medium)
     private static let detailFont = NSFont.systemFont(ofSize: Metrics.detailFontSize, weight: .regular)
+    /// Monospaced digits so the clocks line up down the column.
+    private static let detailedTrailingFont = NSFont.monospacedDigitSystemFont(
+        ofSize: Metrics.detailedTrailingFontSize,
+        weight: .regular
+    )
 }
 
 

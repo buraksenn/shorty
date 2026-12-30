@@ -75,7 +75,8 @@ public struct CommandEntry: Equatable, Identifiable, Sendable {
     /// Shown at the end of the title line of a detailed row, where a value
     /// belongs beside the name it answers for.
     public let trailing: String?
-    /// The note under `trailing` in a result row.
+    /// The note under `trailing` in a result row; in a detailed row, a tag
+    /// before it, such as `Tomorrow` beside a zone's clock.
     public let trailingDetail: String?
     public let layout: CommandEntryLayout
     /// The row its list opens on. Time marks the local zone: the list is
@@ -550,14 +551,14 @@ public enum CommandCatalog {
         let known = Set(configured.compactMap(\.timeZoneIdentifier))
         let found = TimeZoneDirectory.search(trimmed)
             .filter { !known.contains($0.timeZone.identifier) }
-            .map { foundZoneEntry($0, now: now) }
+            .map { foundZoneEntry($0, now: now, localTimeZone: localTimeZone) }
 
         return rankedByMatch(matching(configured, query: trimmed) + found, query: trimmed)
     }
 
     /// Found zones say where they are, since a city alone leaves `Cordoba` in
     /// Spain and `Cordoba` in Argentina looking identical.
-    private static func foundZoneEntry(_ match: TimeZoneMatch, now: Date) -> CommandEntry {
+    private static func foundZoneEntry(_ match: TimeZoneMatch, now: Date, localTimeZone: TimeZone) -> CommandEntry {
         let text = ZoneClock.currentTime(in: match.timeZone, now: now)
         let place = placeLabel(for: match.timeZone, now: now, titled: match.city)
 
@@ -568,7 +569,8 @@ public enum CommandCatalog {
             action: .copyText(text),
             keywords: [match.timeZone.identifier, match.country].compactMap { $0 },
             marker: TimeZoneLocations.marker(for: match.timeZone, at: now),
-            trailing: ZoneClock.wallClock(now, in: match.timeZone),
+            trailing: ZoneClock.clockFace(now, in: match.timeZone),
+            trailingDetail: ZoneClock.dayLabel(now, in: match.timeZone, localTimeZone: localTimeZone),
             layout: .detailed
         )
     }
@@ -642,7 +644,10 @@ public enum CommandCatalog {
                 keywords: searchTerms(for: zone.timeZone),
                 marker: TimeZoneLocations.marker(for: zone.timeZone, at: now),
                 opensSelected: zone.timeZone.identifier == localTimeZone.identifier,
-                trailing: ZoneClock.wallClock(now, in: zone.timeZone),
+                // The date is the one you are in nearly always, so the row
+                // names the day only when it is not.
+                trailing: ZoneClock.clockFace(now, in: zone.timeZone),
+                trailingDetail: ZoneClock.dayLabel(now, in: zone.timeZone, localTimeZone: localTimeZone),
                 layout: .detailed
             )
         }
