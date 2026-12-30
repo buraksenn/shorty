@@ -11,8 +11,10 @@ public enum WindowMoveCommand: Equatable, Sendable {
     case corner(WindowCorner)
     /// Centred at its own size; pressed again, the middle third.
     case center
+    /// Fill the display; pressed again, almost maximize.
     case maximize
-    /// Maximize but leave a margin, so the window still reads as a window.
+    /// Maximize but leave a margin, so the window still reads as a window;
+    /// pressed again, maximize.
     case almostMaximize
     case moveToMonitor(WindowMoveDirection)
     /// Grow or shrink by a share of the display.
@@ -226,11 +228,11 @@ public final class WindowMover {
                 return nil
             }
 
-            let screen = orderedScreens[screenIndex]
-
-            return command == .maximize
-                ? WindowGeometryPlanner.maximizeFrame(on: screen)
-                : WindowGeometryPlanner.almostMaximizeFrame(on: screen)
+            return WindowGeometryPlanner.maximizeCycleFrame(
+                for: currentFrame,
+                on: orderedScreens[screenIndex],
+                almost: command == .almostMaximize
+            )
         case let .moveToMonitor(direction):
             return WindowGeometryPlanner.monitorMoveFrame(
                 for: currentFrame,

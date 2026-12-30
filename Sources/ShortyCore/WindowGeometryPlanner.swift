@@ -230,6 +230,16 @@ public enum WindowGeometryPlanner {
         screen.standardized
     }
 
+    /// Maximize and almost maximize, one press after the other: a window
+    /// already where the command would put it goes to the other one instead.
+    public static func maximizeCycleFrame(for windowFrame: CGRect, on screen: CGRect, almost: Bool) -> CGRect {
+        let full = maximizeFrame(on: screen)
+        let near = almostMaximizeFrame(on: screen)
+        let (first, second) = almost ? (near, full) : (full, near)
+
+        return isApproximately(windowFrame, first) ? second : first
+    }
+
     /// Maximize with a margin left around it, so what is behind stays in
     /// sight. Rounded to whole points: a window placed on a half point is a
     /// window drawn blurry.

@@ -102,12 +102,12 @@ brackets, for the `hotkeys.window-movement` block.
 | `ctrl+option+shift+left/right/up/down` (`left-cycle`, `right-cycle`, `top-cycle`, `bottom-cycle`) | Half of the current monitor on that side. Pressing again steps it to ⅔, then ⅓, then back to ½, without leaving the monitor |
 | `ctrl+option+shift+u/i/j/k` (`top-left`, `top-right`, `bottom-left`, `bottom-right`) | A quarter of the monitor. Pressing again steps the width to ⅔, then ⅓, then back to ½, keeping half the height |
 | `ctrl+option+c` (`center`) | Centred at its own size. Pressing again makes it the middle third, full height |
-| `ctrl+option+cmd+up` (`maximize`) | Maximize to the current monitor |
+| `ctrl+option+cmd+up` (`maximize`) | Maximize to the current monitor. Pressing again almost maximizes, and back |
 | `ctrl+option+equal` / `ctrl+option+minus` (`larger`, `smaller`) | Grow or shrink by a twentieth of the monitor |
 | `ctrl+option+delete` (`restore`) | Back where the window was before Shorty first moved it |
 | `ctrl+option+cmd+left/right` (`left-monitor`, `right-monitor`) | Move to the monitor on that side, keeping proportional position and size (wraps) |
 | _(unbound)_ `up-monitor`, `down-monitor` | The same, for monitors above or below |
-| _(unbound)_ `almost-maximize` | Nine tenths of the monitor, centred |
+| _(unbound)_ `almost-maximize` | Nine tenths of the monitor, centred. Pressing again maximizes, and back |
 | _(unbound)_ `full-screen` | Toggles macOS full screen |
 | _(unbound)_ `full-screen-left`, `full-screen-right` | macOS Full Screen Tile: the window takes that half of a new full screen space and macOS asks for the window on the other side. Needs macOS 15 and an app with the standard Window menu |
 | _(unbound)_ `cascade`, `cascade-app` | Stacks the windows on this desktop, or just the focused app's, each one down and right of the last. The window you are in stays exactly where it is and the rest flow out from its corner |
