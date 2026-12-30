@@ -183,6 +183,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         shortcutsHeaderItem.isEnabled = false
         emptyShortcutsItem.isEnabled = false
 
+        if ShortyChannel.isDev {
+            let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+            let devItem = NSMenuItem(title: "Shorty Dev \(version)", action: nil, keyEquivalent: "")
+            devItem.isEnabled = false
+            menu.addItem(devItem)
+        }
         menu.addItem(issueMenuItem)
         menu.addItem(stateMenuItem)
         menu.addItem(pathMenuItem)
@@ -235,6 +241,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         )
         accessibilityItem.target = self
         menu.addItem(accessibilityItem)
+
+        if ShortyChannel.isDev, ShortyChannel.releaseAppURL != nil {
+            let switchItem = NSMenuItem(
+                title: "Switch to Shorty",
+                action: #selector(switchToRelease),
+                keyEquivalent: ""
+            )
+            switchItem.target = self
+            menu.addItem(switchItem)
+        }
 
         let quitItem = NSMenuItem(
             title: "Quit",
@@ -427,10 +443,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Turns Launch at Login on the first time the app runs, so a coworker who
     /// installs Shorty keeps it after a restart. Runs once; turning it off in
-    /// the menu sticks.
+    /// the menu sticks. Not for Shorty Dev, so the Mac always starts the
+    /// release at login.
     private func enableLaunchAtLoginOnFirstRun() {
         let key = "didEnableLaunchAtLoginOnFirstRun"
         guard Bundle.main.bundleURL.pathExtension == "app",
+              !ShortyChannel.isDev,
               !UserDefaults.standard.bool(forKey: key) else {
             return
         }
@@ -889,6 +907,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc
     private func quit() {
+        NSApp.terminate(nil)
+    }
+
+    /// Dev and the release share the hotkeys and the clipboard history, so
+    /// only one runs. The release opens only once Dev has exited: a hotkey
+    /// still held by Dev would fail to register in the release.
+    @objc
+    private func switchToRelease() {
+        let opener = Process()
+        opener.executableURL = URL(fileURLWithPath: "/bin/sh")
+        opener.arguments = [
+            "-c",
+            "while kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null; do sleep 0.1; done; " +
+                "open -b \(ShortyChannel.releaseBundleIdentifier)",
+        ]
+
+        do {
+            try opener.run()
+        } catch {
+            Console().error("Could not open Shorty: \(error.localizedDescription)")
+            return
+        }
         NSApp.terminate(nil)
     }
 }
