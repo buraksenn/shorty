@@ -5,7 +5,7 @@
 | # | Feature | Hotkey |
 | --- | --- | --- |
 | 1 | [Global app shortcuts](#1-global-app-shortcuts): bind a hotkey to a specific window, not just an app | configured in YAML |
-| 2 | [Window switcher](#2-window-switcher): switch between windows, not apps | `cmd+tab`, `cmd+tilde/backquote` |
+| 2 | [Window switcher](#2-window-switcher): switch between windows, not apps | Off by default |
 | 3 | [Clipboard manager + snippets](#3-clipboard-manager--snippets): searchable clipboard history and YAML snippets | `cmd+shift+v`, `cmd+shift+b` |
 | 4 | [Command box](#4-command-box): run what Shorty can do, convert what you type | `option+space` |
 
@@ -96,6 +96,17 @@ mdls -name kMDItemCFBundleIdentifier -r /Applications/Visual\ Studio\ Code.app
 - If an app does not expose useful window metadata, combine `bundle-id` with a broader `title-regex`.
 
 ## 2. Window Switcher
+
+Off by default, so `cmd+tab` stays the macOS app switcher. To switch between windows instead, bind its keys in `~/.shorty/config.yaml` and choose `Reload Config` from the menu bar:
+
+```yaml
+hotkeys:
+  window-switcher:
+    all-windows: cmd+tab
+    current-app: cmd+grave
+```
+
+With those keys:
 
 | Hotkey | Action |
 | --- | --- |
