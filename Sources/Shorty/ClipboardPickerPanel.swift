@@ -30,12 +30,12 @@ final class ClipboardPickerPanelController: NSObject, ShortyBoxContent, NSTableV
     private let box: ShortyBoxController
     private let contentView = NSView()
     private let header = ShortyBoxHeaderView()
-    private let headerDivider = NSView()
+    private let headerDivider = DynamicFillView(color: .separatorColor)
     private var searchField: NSTextField { header.searchField }
     private let tableView = ClipboardPickerTableView()
     private let scrollView = ClipboardPickerScrollView()
     private let detailView = ClipboardPickerDetailView()
-    private let footerDivider = NSView()
+    private let footerDivider = DynamicFillView(color: .separatorColor)
     private let footer = NSTextField(labelWithString: "")
 
     var showsLinkPreviews = false {
@@ -289,15 +289,7 @@ final class ClipboardPickerPanelController: NSObject, ShortyBoxContent, NSTableV
     private func configureContent() {
         let container = contentView
 
-        let divider = NSView()
-        divider.wantsLayer = true
-        divider.layer?.backgroundColor = NSColor(calibratedWhite: 1, alpha: 0.08).cgColor
-
-        headerDivider.wantsLayer = true
-        headerDivider.layer?.backgroundColor = NSColor(calibratedWhite: 1, alpha: 0.08).cgColor
-
-        footerDivider.wantsLayer = true
-        footerDivider.layer?.backgroundColor = NSColor(calibratedWhite: 1, alpha: 0.08).cgColor
+        let divider = DynamicFillView(color: .separatorColor)
 
         footer.font = .systemFont(ofSize: 11)
         footer.textColor = .secondaryLabelColor
@@ -1319,7 +1311,7 @@ private final class ClipboardPickerRowView: NSTableRowView {
             return
         }
 
-        NSColor(calibratedWhite: 1, alpha: 0.12).setFill()
+        NSColor.labelColor.withAlphaComponent(0.12).setFill()
         let pill = NSBezierPath(roundedRect: bounds.insetBy(dx: 8, dy: 1), xRadius: 6, yRadius: 6)
         pill.fill()
     }
@@ -1412,7 +1404,7 @@ private final class ClipboardPickerCellView: NSTableCellView {
         if isHeader {
             let attributes: [NSAttributedString.Key: Any] = [
                 .font: headerFont,
-                .foregroundColor: NSColor.tertiaryLabelColor,
+                .foregroundColor: NSColor.secondaryLabelColor,
                 .kern: 0.5,
             ]
             let label = title.uppercased() as NSString
@@ -1471,7 +1463,7 @@ private final class ClipboardPickerCellView: NSTableCellView {
 
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.lineBreakMode = .byClipping
-        let resolvedTextColor: NSColor = isSelected ? .labelColor : textColor.withAlphaComponent(0.85)
+        let resolvedTextColor: NSColor = isSelected ? .labelColor : textColor
         let attributes: [NSAttributedString.Key: Any] = [
             .font: activeFont,
             .foregroundColor: resolvedTextColor,
@@ -1480,7 +1472,7 @@ private final class ClipboardPickerCellView: NSTableCellView {
         if let trailingLabel {
             let trailingAttributes: [NSAttributedString.Key: Any] = [
                 .font: trailingFont,
-                .foregroundColor: isSelected ? NSColor.secondaryLabelColor : NSColor.tertiaryLabelColor,
+                .foregroundColor: isSelected ? NSColor.labelColor.withAlphaComponent(0.75) : NSColor.secondaryLabelColor,
                 .paragraphStyle: paragraphStyle,
             ]
             let marker = trailingLabel as NSString
@@ -1513,7 +1505,7 @@ private final class ClipboardPickerCellView: NSTableCellView {
 
     private func drawPin(in rect: NSRect) {
         let tint: NSColor = backgroundStyle == .emphasized
-            ? NSColor.white.withAlphaComponent(0.9)
+            ? .labelColor
             : .secondaryLabelColor
         let configuration = NSImage.SymbolConfiguration(pointSize: 10, weight: .regular)
             .applying(.init(paletteColors: [tint]))
@@ -1546,7 +1538,7 @@ private final class ClipboardPickerCellView: NSTableCellView {
         let chevronFont = NSFont.systemFont(ofSize: 14, weight: .regular)
         let attributes: [NSAttributedString.Key: Any] = [
             .font: chevronFont,
-            .foregroundColor: isSelected ? NSColor.secondaryLabelColor : NSColor.tertiaryLabelColor,
+            .foregroundColor: isSelected ? NSColor.labelColor : NSColor.secondaryLabelColor,
         ]
         let size = chevron.size(withAttributes: attributes)
         chevron.draw(

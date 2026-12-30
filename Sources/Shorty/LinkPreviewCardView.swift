@@ -26,14 +26,26 @@ final class LinkPreviewCardView: NSView {
         nil
     }
 
-    private func configure(card: LinkCard, image: NSImage?) {
-        translatesAutoresizingMaskIntoConstraints = false
-        wantsLayer = true
+    override var wantsUpdateLayer: Bool {
+        true
+    }
+
+    override func updateLayer() {
         layer?.cornerRadius = Metrics.cornerRadius
         layer?.masksToBounds = true
         layer?.borderWidth = 1
-        layer?.borderColor = NSColor(calibratedWhite: 1, alpha: 0.12).cgColor
-        layer?.backgroundColor = NSColor(calibratedWhite: 1, alpha: 0.04).cgColor
+        layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.12).cgColor
+        layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.04).cgColor
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
+    private func configure(card: LinkCard, image: NSImage?) {
+        translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
 
         let text = NSStackView()
         text.translatesAutoresizingMaskIntoConstraints = false
@@ -47,7 +59,7 @@ final class LinkPreviewCardView: NSView {
                 site,
                 size: Metrics.siteFontSize,
                 weight: .medium,
-                colour: .tertiaryLabelColor,
+                colour: .secondaryLabelColor,
                 lines: 1
             ))
         }

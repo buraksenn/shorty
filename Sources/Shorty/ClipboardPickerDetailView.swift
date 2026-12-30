@@ -102,7 +102,7 @@ final class ClipboardPickerDetailView: NSView {
         bodyTextView.isEditable = false
         bodyTextView.isSelectable = true
         bodyTextView.drawsBackground = false
-        bodyTextView.textColor = NSColor(calibratedWhite: 0.92, alpha: 1)
+        bodyTextView.textColor = .labelColor
         bodyTextView.font = NSFont.monospacedSystemFont(ofSize: Metrics.bodyFontSize, weight: .regular)
         bodyTextView.textContainerInset = NSSize(width: 0, height: 0)
         // A bare NSTextView starts zero-sized; without tracking the clip
@@ -132,7 +132,7 @@ final class ClipboardPickerDetailView: NSView {
 
         sectionTitleLabel.translatesAutoresizingMaskIntoConstraints = false
         sectionTitleLabel.font = .systemFont(ofSize: Metrics.rowFontSize, weight: .semibold)
-        sectionTitleLabel.textColor = NSColor(calibratedWhite: 0.62, alpha: 1)
+        sectionTitleLabel.textColor = .secondaryLabelColor
 
         rowsStackView.translatesAutoresizingMaskIntoConstraints = false
         rowsStackView.orientation = .vertical
@@ -142,7 +142,7 @@ final class ClipboardPickerDetailView: NSView {
 
         placeholderLabel.translatesAutoresizingMaskIntoConstraints = false
         placeholderLabel.font = .systemFont(ofSize: Metrics.rowFontSize)
-        placeholderLabel.textColor = NSColor(calibratedWhite: 0.45, alpha: 1)
+        placeholderLabel.textColor = .secondaryLabelColor
         placeholderLabel.stringValue = "No selection"
         placeholderLabel.isHidden = true
 
@@ -189,23 +189,23 @@ final class ClipboardPickerDetailView: NSView {
     }
 
     private func makeRowView(row: ClipboardDetailRow, icon: NSImage?, isEven: Bool) -> NSView {
-        let container = NSView()
+        let container: NSView = isEven
+            ? DynamicFillView(
+                color: NSColor.labelColor.withAlphaComponent(0.05),
+                cornerRadius: Metrics.rowCornerRadius
+            )
+            : NSView()
         container.translatesAutoresizingMaskIntoConstraints = false
-        container.wantsLayer = true
-        container.layer?.cornerRadius = Metrics.rowCornerRadius
-        container.layer?.backgroundColor = isEven
-            ? NSColor(calibratedWhite: 1, alpha: 0.05).cgColor
-            : NSColor.clear.cgColor
 
         let labelField = NSTextField(labelWithString: row.label)
         labelField.translatesAutoresizingMaskIntoConstraints = false
         labelField.font = .systemFont(ofSize: Metrics.rowFontSize)
-        labelField.textColor = NSColor(calibratedWhite: 0.68, alpha: 1)
+        labelField.textColor = .secondaryLabelColor
 
         let valueField = NSTextField(labelWithString: row.value)
         valueField.translatesAutoresizingMaskIntoConstraints = false
         valueField.font = .systemFont(ofSize: Metrics.rowFontSize)
-        valueField.textColor = NSColor(calibratedWhite: 0.95, alpha: 1)
+        valueField.textColor = .labelColor
         valueField.alignment = .right
         valueField.lineBreakMode = .byTruncatingTail
         valueField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)

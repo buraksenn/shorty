@@ -31,7 +31,13 @@ final class ShortyBoxHeaderView: NSView {
 
     /// `symbolName` is an SF Symbol, so the icon matches the system's weight.
     func update(title: String, symbolName: String) {
-        searchField.placeholderString = title
+        searchField.placeholderAttributedString = NSAttributedString(
+            string: title,
+            attributes: [
+                .font: searchField.font ?? .systemFont(ofSize: Metrics.fontSize),
+                .foregroundColor: NSColor.secondaryLabelColor,
+            ]
+        )
         iconView.image = NSImage(
             systemSymbolName: symbolName,
             accessibilityDescription: title

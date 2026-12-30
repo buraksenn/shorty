@@ -182,10 +182,8 @@ final class ScratchPadPanelController: NSObject, ShortyBoxContent, NSTextViewDel
 
         configureTextView()
 
-        let footerDivider = NSView()
+        let footerDivider = DynamicFillView(color: .separatorColor)
         footerDivider.translatesAutoresizingMaskIntoConstraints = false
-        footerDivider.wantsLayer = true
-        footerDivider.layer?.backgroundColor = NSColor(calibratedWhite: 1, alpha: 0.08).cgColor
 
         footer.font = .systemFont(ofSize: 11)
         footer.textColor = .secondaryLabelColor

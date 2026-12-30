@@ -89,7 +89,9 @@ final class ShortyBoxController: NSObject, NSWindowDelegate {
     /// on top of, and letting that show through says so.
     private let container = NSVisualEffectView()
     /// Sits over the frosted material to give the text some contrast.
-    private let tint = NSView()
+    private let tint = DynamicFillView(
+        color: NSColor.windowBackgroundColor.withAlphaComponent(Metrics.tintOpacity)
+    )
     private(set) var activeSession: ShortyBoxSession?
     private var stack: [ShortyBoxContent] = []
     private var suspendedSessions: [ShortyBoxSession: SuspendedSession] = [:]
@@ -426,10 +428,6 @@ final class ShortyBoxController: NSObject, NSWindowDelegate {
         // on and takes its colour from the appearance, so it is a dark wash
         // in dark mode and a light one in light.
         tint.translatesAutoresizingMaskIntoConstraints = false
-        tint.wantsLayer = true
-        tint.layer?.backgroundColor = NSColor.windowBackgroundColor
-            .withAlphaComponent(Metrics.tintOpacity)
-            .cgColor
         container.addSubview(tint)
 
         NSLayoutConstraint.activate([
@@ -460,6 +458,41 @@ final class ShortyBoxController: NSObject, NSWindowDelegate {
                 y: max(visibleFrame.minY + Metrics.bottomMargin, topY - frame.height)
             )
         )
+    }
+}
+
+/// A fill view whose layer color resolves in `updateLayer()` so dynamic system
+/// colors match the current appearance at launch and across Dark/Light switches.
+@MainActor
+final class DynamicFillView: NSView {
+    private let fillColor: NSColor
+    private let cornerRadius: CGFloat
+
+    init(color: NSColor, cornerRadius: CGFloat = 0) {
+        self.fillColor = color
+        self.cornerRadius = cornerRadius
+        super.init(frame: .zero)
+        wantsLayer = true
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    override var wantsUpdateLayer: Bool {
+        true
+    }
+
+    override func updateLayer() {
+        layer?.backgroundColor = fillColor.cgColor
+        if cornerRadius > 0 {
+            layer?.cornerRadius = cornerRadius
+        }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
     }
 }
 
