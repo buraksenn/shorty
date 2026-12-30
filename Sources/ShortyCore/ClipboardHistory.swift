@@ -55,12 +55,18 @@ public struct ClipboardSource: Codable, Equatable, Sendable {
 
     /// Split from the window query so the filtering can be tested without a
     /// window server.
-    static func attributableOwnerPID(from windows: [[String: Any]]) -> pid_t? {
+    ///
+    /// Shorty's own windows count at any layer: its box floats just above
+    /// the menu bar, past where other apps' overlays stop.
+    static func attributableOwnerPID(
+        from windows: [[String: Any]],
+        ownPID: pid_t = ProcessInfo.processInfo.processIdentifier
+    ) -> pid_t? {
         for window in windows {
             guard let ownerPID = (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
                   let layer = (window[kCGWindowLayer as String] as? NSNumber)?.intValue,
                   layer >= 0,
-                  layer <= Self.maxAttributableWindowLayer,
+                  layer <= Self.maxAttributableWindowLayer || ownerPID == ownPID,
                   (window[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0,
                   let bounds = window[kCGWindowBounds as String],
                   let frame = CGRect(dictionaryRepresentation: bounds as! CFDictionary),

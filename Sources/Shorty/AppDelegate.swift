@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let recentApps = RecentAppStore()
     private lazy var commandPalettePanel = CommandPalettePanelController(box: box)
     private let windowSwitcherPanel = WindowSwitcherPanelController()
-    private var pickerRefreshScheduled = false
+    private var historyRefreshScheduled = false
 
     init(controller: ShortyController) {
         self.controller = controller
@@ -114,7 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.schedulePickerRefresh()
+                self?.scheduleHistoryRefresh()
             }
         }
 
@@ -600,26 +600,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// Catches an open picker up with copies and read pictures that landed
-    /// after it opened. A burst becomes one reload, so the list does not
-    /// flicker while pictures already stored are being read.
-    private func schedulePickerRefresh() {
-        guard !pickerRefreshScheduled, box.topContent is ClipboardPickerPanelController else {
+    /// Catches the open box up with copies and read pictures that landed
+    /// after it opened: the picker's list, and the entry count on the top
+    /// level, whether it is showing or waiting under the picker. A burst
+    /// becomes one reload, so nothing flickers while pictures already stored
+    /// are being read. A hidden box catches up when it comes back.
+    private func scheduleHistoryRefresh() {
+        guard !historyRefreshScheduled, box.isVisible else {
             return
         }
 
-        pickerRefreshScheduled = true
+        historyRefreshScheduled = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
             guard let self else {
                 return
             }
 
-            pickerRefreshScheduled = false
-            guard box.topContent is ClipboardPickerPanelController else {
-                return
-            }
-
-            refreshResumedStack([clipboardPickerPanel])
+            historyRefreshScheduled = false
+            refreshResumedStack(box.visibleStack)
         }
     }
 

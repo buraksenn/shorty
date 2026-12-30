@@ -44,15 +44,25 @@ final class ClipboardSourceTests: XCTestCase {
         XCTAssertEqual(ClipboardSource.attributableOwnerPID(from: windows), 40)
     }
 
-    func testShortysOwnWindowCountsAsTheSource() {
+    /// The box sits one layer above the menu bar, past the cap for other
+    /// apps' overlays. Copying out of its search box came from Shorty, not
+    /// from whatever sits behind the panel.
+    func testShortysOwnBoxCountsAsTheSource() {
         let windows = [
-            window(owner: "Shorty", pid: 99, layer: 25),
+            window(owner: "Shorty", pid: 99, layer: 26),
             window(owner: "Slack", pid: 40, layer: 0),
         ]
 
-        // Copying out of Shorty's search box came from Shorty, not from
-        // whatever sits behind the panel.
-        XCTAssertEqual(ClipboardSource.attributableOwnerPID(from: windows), 99)
+        XCTAssertEqual(ClipboardSource.attributableOwnerPID(from: windows, ownPID: 99), 99)
+    }
+
+    func testAnotherAppAboveTheMenuBarIsNotTheSource() {
+        let windows = [
+            window(owner: "Wispr Flow", pid: 10, layer: 26),
+            window(owner: "Slack", pid: 40, layer: 0),
+        ]
+
+        XCTAssertEqual(ClipboardSource.attributableOwnerPID(from: windows, ownPID: 99), 40)
     }
 
     func testSkipsSystemUIAndInvisibleWindows() {
