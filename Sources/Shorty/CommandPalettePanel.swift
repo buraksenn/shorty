@@ -499,10 +499,11 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
 
     /// Only a list made of places gets the map: the root, with its mix of
     /// commands, does not.
-    /// Read from the rows on screen rather than from a fixed list: the zones
-    /// are searched now, so there is no list to ask until something is shown.
+    /// The zone search keeps it even when nothing matches, so a typo leaves
+    /// the map in place instead of blanking the box. Other lists are read
+    /// from their rows, which is where their places come from.
     private var showsMap: Bool {
-        entries.contains { $0.marker != nil }
+        search == .timeZones || entries.contains { $0.marker != nil }
     }
 
     private func updateMap() {
