@@ -477,20 +477,30 @@ final class ClipboardPickerPanelController: NSObject, ShortyBoxContent, NSTableV
             moveSelection(by: 1)
             return true
 
-        // AppKit maps `cmd+up` and `cmd+down` in a text field to
-        // `moveToBeginningOfDocument:` / `moveToEndOfDocument:`; the picker
-        // treats them as viewport page jumps alongside `PageUp` / `PageDown`.
-        case #selector(NSResponder.moveToBeginningOfDocument(_:)),
-            #selector(NSResponder.pageUp(_:)),
+        // `fn+up` / `fn+down` page through the list. `cmd+up` / `cmd+down`
+        // (`moveToBeginningOfDocument:` / `moveToEndOfDocument:` in a text
+        // field) and `home` / `end` jump to its ends. The bottom is the last
+        // row loaded: the oldest history is a query away, and scrolling there
+        // loads the next page as usual.
+        case #selector(NSResponder.pageUp(_:)),
             #selector(NSResponder.scrollPageUp(_:)):
             moveSelection(by: -pageStep)
             return true
 
-        case #selector(NSResponder.moveToEndOfDocument(_:)),
-            #selector(NSResponder.pageDown(_:)),
+        case #selector(NSResponder.pageDown(_:)),
             #selector(NSResponder.scrollPageDown(_:)):
             loadNextPageSynchronouslyIfNeeded(forStep: pageStep)
             moveSelection(by: pageStep)
+            return true
+
+        case #selector(NSResponder.moveToBeginningOfDocument(_:)),
+            #selector(NSResponder.scrollToBeginningOfDocument(_:)):
+            moveSelection(by: -entries.count)
+            return true
+
+        case #selector(NSResponder.moveToEndOfDocument(_:)),
+            #selector(NSResponder.scrollToEndOfDocument(_:)):
+            moveSelection(by: entries.count)
             return true
 
         case #selector(NSResponder.moveLeft(_:)):

@@ -234,6 +234,29 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
             moveSelection(by: 1)
             return true
 
+        // The same keys as the clipboard picker: `fn+up` / `fn+down` page,
+        // `cmd+up` / `cmd+down` and `home` / `end` go to the ends. None of
+        // them wrap, unlike the arrows.
+        case #selector(NSResponder.pageUp(_:)),
+            #selector(NSResponder.scrollPageUp(_:)):
+            select(pageTarget(direction: -1))
+            return true
+
+        case #selector(NSResponder.pageDown(_:)),
+            #selector(NSResponder.scrollPageDown(_:)):
+            select(pageTarget(direction: 1))
+            return true
+
+        case #selector(NSResponder.moveToBeginningOfDocument(_:)),
+            #selector(NSResponder.scrollToBeginningOfDocument(_:)):
+            select(0)
+            return true
+
+        case #selector(NSResponder.moveToEndOfDocument(_:)),
+            #selector(NSResponder.scrollToEndOfDocument(_:)):
+            select(entries.count - 1)
+            return true
+
         case #selector(NSResponder.moveRight(_:)):
             // Anything that goes somewhere opens with right, groups and the
             // clipboard picker alike. With text to the right of the caret the
@@ -618,10 +641,37 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
         }
 
         let count = entries.count
-        selectedIndex = ((selectedIndex + offset) % count + count) % count
+        select(((selectedIndex + offset) % count + count) % count)
+    }
+
+    private func select(_ index: Int) {
+        guard !entries.isEmpty else {
+            return
+        }
+
+        selectedIndex = min(max(index, 0), entries.count - 1)
         renderRows()
         contentView.layoutSubtreeIfNeeded()
         scrollSelectionIntoView()
+    }
+
+    /// The row a list's height away, counted in row heights since a detailed
+    /// or result row is taller than a plain one. Always at least one row, so
+    /// a row taller than the list still moves.
+    private func pageTarget(direction: Int) -> Int {
+        let viewport = scrollView.contentView.bounds.height
+        var target = selectedIndex
+        var covered: CGFloat = 0
+
+        while rowHeights.indices.contains(target + direction) {
+            covered += rowHeights[target + direction]
+            if covered > viewport, target != selectedIndex {
+                break
+            }
+            target += direction
+        }
+
+        return target
     }
 
     /// Runs the selected entry, or opens it when it is a group.

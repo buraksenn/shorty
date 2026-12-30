@@ -134,7 +134,8 @@ The picker is a floating panel with a search box. Choosing an item pastes it int
 | --- | --- |
 | type | Filter history and snippets |
 | `up` / `down` | Move selection |
-| `cmd+up` / `cmd+down` | Jump a page up or down |
+| `fn+up` / `fn+down` | Jump a page up or down |
+| `cmd+up` / `cmd+down`, `home` / `end` | First or last row loaded |
 | `right` | Open folder |
 | `left` / `escape` | Leave folder; `escape` at the top closes the picker |
 | `return` | Paste |
@@ -242,6 +243,8 @@ nothing to memorise, and converts what you type as you type it.
 | --- | --- |
 | type | Filter by name or keyword, reaching inside lists |
 | `up` / `down` | Move selection |
+| `fn+up` / `fn+down` | Jump a page up or down |
+| `cmd+up` / `cmd+down`, `home` / `end` | First or last row |
 | `return` | Run the selection, or open it |
 | `right` | Open a list or the picker |
 | `left` / `escape` | Go back one level; `escape` at the top closes |
