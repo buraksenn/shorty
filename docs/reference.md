@@ -8,6 +8,7 @@ Everything Shorty does, and every option. New here? Start with the [README](../R
 - [Clipboard Manager + Snippets](#clipboard-manager--snippets)
 - [Windows](#windows)
 - [Scratch Pad](#scratch-pad)
+- [Caffeinate](#caffeinate)
 - [Menu Bar](#menu-bar)
 
 ## Configuration
@@ -71,7 +72,7 @@ Entries that take you somewhere carry a `›`:
 | `Applications ›` | Every app on the machine, with its icon. Opening one brings it forward when it is already running |
 | `Files ›` | Search your home folder by name and contents, through the Spotlight index. Opens on the files you reached for here, then the ones the Mac opened last. `return` opens a file, `cmd+return` reveals it in Finder, `option+return` copies its path |
 | `Window ›` | `Cascade Windows` and `Cascade App Windows`, `Maximize`, `Almost Maximize`, `Make Larger`, `Make Smaller`, the halves, the quarters, `Center`, the monitor moves when a second display is attached, `Full Screen`, `Full Screen Left`, `Full Screen Right`, and `Restore` |
-| `Caffeinate` | keeps the Mac awake; see [Caffeinate](../README.md#caffeinate-keep-the-mac-awake) |
+| `Caffeinate` | keeps the Mac awake; see [Caffeinate](#caffeinate) |
 
 Type or paste a sum, an amount, a date or a timestamp and the box works it
 out above the commands; see [Answers](#answers). The commands it matches are
@@ -467,9 +468,22 @@ formatting from wherever it came from. It is kept across restarts, but it is
 one page and not a note: copying out does not clear it, and nothing is
 versioned. The footer counts lines, words and characters.
 
+## Caffeinate
+
+`Caffeinate`, in the menu bar or the command box, holds off idle sleep while
+letting the display sleep, the same as `caffeinate -i` in a terminal. While it
+is on, the menu bar cup fills with coffee and steams, and the command box shows
+a green dot beside it. It ends when Shorty quits, so a forgotten Caffeinate
+never outlives the app.
+
 ## Menu Bar
 
 The menu shows status, config path, and loaded shortcuts, plus `Caffeinate`,
 `Show Windows`, `Reload Config`, `Reveal Config`, `Launch at Login`, `Open
 Accessibility Settings`, and `Quit`. Long lines are shortened in the middle so
 one path cannot stretch the menu; hover for the full text.
+
+The install command puts Shorty in `/Applications`, or `~/Applications` when it
+cannot write there, and the first launch turns on `Launch at Login`. Turning it
+off in the menu sticks. Updating with the same command keeps the Accessibility
+approval.
