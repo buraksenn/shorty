@@ -11,3 +11,6 @@ dist/
 
 # Local user config
 config.yaml
+
+# omp project-scoped plugins (machine-specific paths)
+.omp/
