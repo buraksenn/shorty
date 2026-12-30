@@ -190,35 +190,41 @@ final class ConfigurationTests: XCTestCase {
         }
     }
 
-    func testRejectsBoundWindowSwitcherHotkey() throws {
+    func testWindowSwitcherStartsUnboundAndLeavesCmdTabFree() throws {
         let url = try temporaryConfigURL(
             extension: "yaml",
             contents: """
             shortcuts:
-              reserved:
+              editor:
                 hotkey: cmd+tab
                 bundle-id: com.microsoft.VSCode
             """
         )
 
-        XCTAssertThrowsError(try ConfigurationLoader.load(from: url)) { error in
-            XCTAssertTrue(String(describing: error).contains("is used by both"))
-        }
+        let configuration = try ConfigurationLoader.load(from: url)
+        XCTAssertFalse(configuration.bindings.windowSwitcherEnabled)
+        XCTAssertEqual(configuration.shortcuts.first?.hotKey.normalizedValue, "cmd+tab")
     }
 
-    func testRejectsBoundCurrentAppWindowSwitcherHotkey() throws {
-        let url = try temporaryConfigURL(
-            extension: "yaml",
-            contents: """
-            shortcuts:
-              reserved:
-                hotkey: cmd+grave
-                bundle-id: com.microsoft.VSCode
-            """
-        )
+    func testRejectsShortcutOnABoundWindowSwitcherHotkey() throws {
+        for (switcherKey, hotkey) in [("all-windows", "cmd+tab"), ("current-app", "cmd+grave")] {
+            let url = try temporaryConfigURL(
+                extension: "yaml",
+                contents: """
+                hotkeys:
+                  window-switcher:
+                    \(switcherKey): \(hotkey)
 
-        XCTAssertThrowsError(try ConfigurationLoader.load(from: url)) { error in
-            XCTAssertTrue(String(describing: error).contains("is used by both"))
+                shortcuts:
+                  reserved:
+                    hotkey: \(hotkey)
+                    bundle-id: com.microsoft.VSCode
+                """
+            )
+
+            XCTAssertThrowsError(try ConfigurationLoader.load(from: url), switcherKey) { error in
+                XCTAssertTrue(String(describing: error).contains("is used by both"))
+            }
         }
     }
 
@@ -487,13 +493,13 @@ final class ConfigurationTests: XCTestCase {
             extension: "yaml",
             contents: """
             hotkeys:
-              window-switcher: off
+              command-box: off
             """
         )
 
         let configuration = try ConfigurationLoader.load(from: url)
         XCTAssertTrue(configuration.shortcuts.isEmpty)
-        XCTAssertFalse(configuration.bindings.windowSwitcherEnabled)
+        XCTAssertNil(configuration.bindings.commandBox)
     }
 
     func testRejectsUnknownBindingName() throws {

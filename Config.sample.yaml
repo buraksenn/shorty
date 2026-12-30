@@ -4,9 +4,11 @@ hotkeys:
   clipboard-menu: cmd+shift+v
   snippets-menu: cmd+shift+b
   command-box: option+space
-  window-switcher:
-    all-windows: cmd+tab
-    current-app: cmd+grave
+  # Off by default. To switch windows instead of apps, bind its keys:
+  #   window-switcher:
+  #     all-windows: cmd+tab
+  #     current-app: cmd+grave
+  window-switcher: off
   window-movement:
     left-half: ctrl+option+left
     right-half: ctrl+option+right

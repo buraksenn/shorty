@@ -30,13 +30,13 @@ public struct HotKeyBindings: Equatable, Sendable {
         self.windowMoves = windowMoves
     }
 
+    /// The window switcher starts unbound: taking over `cmd+tab` surprises
+    /// anyone who has not asked for it, so it is opt-in.
     public static let `default` = HotKeyBindings(
         clipboardMenu: DefaultHotKeys.clipboardMenu,
         snippetsMenu: DefaultHotKeys.snippetsMenu,
         commandBox: DefaultHotKeys.commandBox,
         scratchPad: DefaultHotKeys.scratchPad,
-        switcherAllWindows: DefaultHotKeys.switcherAllWindows,
-        switcherCurrentApp: DefaultHotKeys.switcherCurrentApp,
         windowMoves: WindowMoveBinding.defaults
     )
 
@@ -193,6 +193,4 @@ public enum DefaultHotKeys {
     public static let scratchPad = try! KeyCombo.parse("cmd+shift+e")
     public static let snippetsMenu = try! KeyCombo.parse("cmd+shift+b")
     public static let commandBox = try! KeyCombo.parse("option+space")
-    public static let switcherAllWindows = try! KeyCombo.parse("cmd+tab")
-    public static let switcherCurrentApp = try! KeyCombo.parse("cmd+grave")
 }
