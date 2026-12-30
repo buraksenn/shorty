@@ -28,8 +28,9 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
     private let stackView = NSStackView()
     private let scrollView = ShortyScrollView()
     private let listContainer = CommandPaletteListContainerView()
-    /// Behind the rows, for lists whose entries are places: the time zones.
-    private let mapView = WorldMapView(frame: .zero)
+    /// Behind the rows of the Time list, the only list made of places. Other
+    /// lists have none, rather than a hidden one they would still lay out.
+    private let mapView: WorldMapView?
     private let footerDivider = NSView()
     private let footer = NSTextField(labelWithString: "")
     private var entries: [CommandEntry] = []
@@ -80,6 +81,7 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
         self.listTitle = title
         self.listSymbolName = symbolName
         self.search = search
+        self.mapView = search == .timeZones ? WorldMapView(frame: .zero) : nil
         super.init()
 
         icons.didLoad = { [weak self] in
@@ -294,8 +296,6 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         stackView.translatesAutoresizingMaskIntoConstraints = false
         listContainer.translatesAutoresizingMaskIntoConstraints = false
-        mapView.translatesAutoresizingMaskIntoConstraints = false
-        mapView.isHidden = true
 
         // The panel no longer grows with its rows, so the list scrolls.
         scrollView.documentView = listContainer
@@ -316,8 +316,6 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
         footer.translatesAutoresizingMaskIntoConstraints = false
 
         container.addSubview(header)
-        // Added first, so the rows draw over it.
-        container.addSubview(mapView)
         container.addSubview(scrollView)
         container.addSubview(footerDivider)
         container.addSubview(footer)
@@ -326,11 +324,6 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
             header.topAnchor.constraint(equalTo: container.topAnchor, constant: Metrics.topPadding),
             header.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             header.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-
-            mapView.topAnchor.constraint(equalTo: scrollView.topAnchor),
-            mapView.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
-            mapView.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
-            mapView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor),
 
             scrollView.topAnchor.constraint(equalTo: header.bottomAnchor, constant: Metrics.resultTopSpacing),
             scrollView.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: Metrics.horizontalPadding),
@@ -353,6 +346,18 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
             stackView.trailingAnchor.constraint(equalTo: listContainer.trailingAnchor),
             stackView.bottomAnchor.constraint(equalTo: listContainer.bottomAnchor),
         ])
+
+        if let mapView {
+            mapView.translatesAutoresizingMaskIntoConstraints = false
+            // Below the list, so the rows draw over it.
+            container.addSubview(mapView, positioned: .below, relativeTo: scrollView)
+            NSLayoutConstraint.activate([
+                mapView.topAnchor.constraint(equalTo: scrollView.topAnchor),
+                mapView.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
+                mapView.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
+                mapView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor),
+            ])
+        }
     }
 
     private func configureSearchField() {
@@ -497,17 +502,10 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
         return index
     }
 
-    /// The map belongs to the Time list, the only list made of places. It
-    /// stays while nothing matches, so a typo leaves the map rather than a
-    /// blank box.
-    private var showsMap: Bool {
-        search == .timeZones
-    }
-
+    /// The map stays while nothing matches, so a typo leaves the map rather
+    /// than a blank box.
     private func updateMap() {
-        mapView.isHidden = !showsMap
-
-        guard showsMap else {
+        guard let mapView else {
             return
         }
 
