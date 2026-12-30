@@ -21,6 +21,26 @@ public enum WindowMoveCommand: Equatable, Sendable {
     case restore
     /// Lay the windows out in a stack, each one down and right of the last.
     case cascade(WindowCascadeScope)
+    /// macOS full screen: the whole display, or tiled into one half of a
+    /// full screen space beside another window.
+    case fullScreen(WindowFullScreenPlacement)
+}
+
+public enum WindowFullScreenPlacement: Equatable, Sendable {
+    /// Toggles full screen on the focused window.
+    case entire
+    case left
+    case right
+
+    /// The `AXIdentifier` AppKit gives the `Window › Full Screen Tile` items
+    /// (macOS 15 and later). Not the title, which is localized.
+    var menuItemIdentifier: String? {
+        switch self {
+        case .entire: nil
+        case .left: "_tileLeft:"
+        case .right: "_tileRight:"
+        }
+    }
 }
 
 /// Accessibility elements are CoreFoundation types: equal and hashable through
@@ -51,6 +71,11 @@ public final class WindowMover {
         // goes its own way from here.
         if case let .cascade(scope) = command {
             return cascade(scope)
+        }
+
+        // Full screen is the system's own state, not a frame Shorty plans.
+        if case let .fullScreen(placement) = command {
+            return fullScreen(placement)
         }
 
         let context = focusedWindowContext()
@@ -191,7 +216,7 @@ public final class WindowMover {
             return WindowGeometryPlanner.cornerCycleFrame(for: currentFrame, screens: screens, corner: corner)
         case .center:
             return WindowGeometryPlanner.centredFrame(for: currentFrame, screens: screens)
-        case .cascade:
+        case .cascade, .fullScreen:
             // Handled before a single window is ever chosen.
             return nil
 
@@ -354,6 +379,106 @@ public final class WindowMover {
             : "Cascaded \(ordered.count) windows around the one you are in."
         console.info(message)
         return ActivationResult(succeeded: true, message: message)
+    }
+
+    /// Entire screen toggles `AXFullScreen`. The halves have no attribute:
+    /// a full screen tile is a new space shared with a second window, which
+    /// only the system can make, so they press the app's own
+    /// `Window › Full Screen Tile` item. macOS then asks for the other window.
+    private func fullScreen(_ placement: WindowFullScreenPlacement) -> ActivationResult {
+        let context = focusedWindowContext()
+        guard let window = prioritizedCandidates(context.candidates, focusedPID: context.pid).first?.window else {
+            let message = "No focused window found for full screen."
+            console.error(message)
+            return ActivationResult(succeeded: false, message: message)
+        }
+
+        let name = Self.appName(of: window)
+        let attribute = "AXFullScreen" as CFString
+        let isFullScreen = boolAttribute(attribute, on: window) == true
+
+        guard let identifier = placement.menuItemIdentifier else {
+            guard setBool(!isFullScreen, attribute: attribute, on: window) else {
+                let message = "\(name) will not go full screen."
+                console.info(message)
+                return ActivationResult(succeeded: false, message: message)
+            }
+
+            let message = isFullScreen ? "Left full screen." : "Entered full screen."
+            console.info(message)
+            return ActivationResult(succeeded: true, message: message)
+        }
+
+        guard let pid = pid(of: window) else {
+            let message = "Could not tell which app owns the focused window."
+            console.error(message)
+            return ActivationResult(succeeded: false, message: message)
+        }
+
+        // The menu item acts on the app's main window, so make it this one.
+        _ = AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+
+        guard let item = menuItem(identifier: identifier, in: AXUIElementCreateApplication(pid)) else {
+            let message = "\(name) has no Full Screen Tile in its Window menu."
+            console.info(message)
+            return ActivationResult(succeeded: false, message: message)
+        }
+
+        guard boolAttribute(kAXEnabledAttribute as CFString, on: item) != false else {
+            let message = "\(name) cannot tile this window full screen."
+            console.info(message)
+            return ActivationResult(succeeded: false, message: message)
+        }
+
+        guard AXUIElementPerformAction(item, kAXPressAction as CFString) == .success else {
+            let message = "\(name) did not respond to Full Screen Tile."
+            console.error(message)
+            return ActivationResult(succeeded: false, message: message)
+        }
+
+        let side = placement == .left ? "left" : "right"
+        let message = "Tiled \(name) to the \(side) of a full screen space."
+        console.info(message)
+        return ActivationResult(succeeded: true, message: message)
+    }
+
+    /// Depth first through the app's menu bar. The top level is walked from
+    /// the end, since the Window menu sits just before Help.
+    private func menuItem(identifier: String, in application: AXUIElement) -> AXUIElement? {
+        guard let menuBar = elementAttribute(kAXMenuBarAttribute as CFString, on: application) else {
+            return nil
+        }
+
+        func children(of element: AXUIElement) -> [AXUIElement] {
+            var value: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &value) == .success else {
+                return []
+            }
+
+            return value as? [AXUIElement] ?? []
+        }
+
+        func search(_ element: AXUIElement) -> AXUIElement? {
+            for child in children(of: element) {
+                if stringAttribute(kAXIdentifierAttribute as CFString, on: child) == identifier {
+                    return child
+                }
+
+                if let found = search(child) {
+                    return found
+                }
+            }
+
+            return nil
+        }
+
+        for topLevel in children(of: menuBar).reversed() {
+            if let found = search(topLevel) {
+                return found
+            }
+        }
+
+        return nil
     }
 
     private static func centre(of frame: CGRect) -> CGPoint {

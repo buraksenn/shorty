@@ -106,6 +106,9 @@ public enum WindowMoveBinding: String, CaseIterable, Sendable {
     case downMonitor = "down-monitor"
     case cascade
     case cascadeApp = "cascade-app"
+    case fullScreen = "full-screen"
+    case fullScreenLeft = "full-screen-left"
+    case fullScreenRight = "full-screen-right"
 
     public var configName: String {
         "\(HotKeyBindingName.windowMovement).\(rawValue)"
@@ -137,12 +140,16 @@ public enum WindowMoveBinding: String, CaseIterable, Sendable {
         case .downMonitor: .moveToMonitor(.down)
         case .cascade: .cascade(.space)
         case .cascadeApp: .cascade(.application)
+        case .fullScreen: .fullScreen(.entire)
+        case .fullScreenLeft: .fullScreen(.left)
+        case .fullScreenRight: .fullScreen(.right)
         }
     }
 
     /// The key a command has until the config says otherwise. Almost
-    /// maximize, the vertical monitor moves and the cascades start unbound:
-    /// the command box reaches them without taking a key from every app.
+    /// maximize, the vertical monitor moves, the cascades and full screen
+    /// start unbound: the command box reaches them without taking a key from
+    /// every app.
     public var defaultHotKey: KeyCombo? {
         Self.defaults[self]
     }

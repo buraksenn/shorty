@@ -32,6 +32,9 @@ hotkeys:
     down-monitor: off
     cascade: off
     cascade-app: off
+    full-screen: off
+    full-screen-left: off
+    full-screen-right: off
 
 shortcuts:
   bundle-and-title-regex:

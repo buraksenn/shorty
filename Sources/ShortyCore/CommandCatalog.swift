@@ -422,6 +422,25 @@ public enum CommandCatalog {
             )
         )
         entries.append(
+            windowEntry("full-screen", "Full Screen", .fullScreen(.entire), ["fullscreen", "entire", "whole", "exit"])
+        )
+        entries.append(
+            windowEntry(
+                "full-screen-left",
+                "Full Screen Left",
+                .fullScreen(.left),
+                ["fullscreen", "tile", "split", "side"]
+            )
+        )
+        entries.append(
+            windowEntry(
+                "full-screen-right",
+                "Full Screen Right",
+                .fullScreen(.right),
+                ["fullscreen", "tile", "split", "side"]
+            )
+        )
+        entries.append(
             windowEntry("restore", "Restore", .restore, ["undo", "revert", "back", "original"])
         )
 

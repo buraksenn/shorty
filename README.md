@@ -108,6 +108,8 @@ brackets, for the `hotkeys.window-movement` block.
 | `ctrl+option+cmd+left/right` (`left-monitor`, `right-monitor`) | Move to the monitor on that side, keeping proportional position and size (wraps) |
 | _(unbound)_ `up-monitor`, `down-monitor` | The same, for monitors above or below |
 | _(unbound)_ `almost-maximize` | Nine tenths of the monitor, centred |
+| _(unbound)_ `full-screen` | Toggles macOS full screen |
+| _(unbound)_ `full-screen-left`, `full-screen-right` | macOS Full Screen Tile: the window takes that half of a new full screen space and macOS asks for the window on the other side. Needs macOS 15 and an app with the standard Window menu |
 | _(unbound)_ `cascade`, `cascade-app` | Stacks the windows on this desktop, or just the focused app's, each one down and right of the last. The window you are in stays exactly where it is and the rest flow out from its corner |
 
 Every one of these except the vertical monitor moves is also in the command
@@ -252,7 +254,7 @@ Entries that take you somewhere carry a `›`:
 | `Time ›` | the current time in each configured zone |
 | `Applications ›` | Every app on the machine, with its icon. Opening one brings it forward when it is already running |
 | `Files ›` | Search your home folder by name and contents, through the Spotlight index. Opens on the files you reached for here, then the ones the Mac opened last. `return` opens a file, `cmd+return` reveals it in Finder, `option+return` copies its path |
-| `Window ›` | `Cascade Windows` and `Cascade App Windows`, `Maximize`, `Almost Maximize`, `Make Larger`, `Make Smaller`, the halves, the quarters, `Center`, the monitor moves when a second display is attached, and `Restore` |
+| `Window ›` | `Cascade Windows` and `Cascade App Windows`, `Maximize`, `Almost Maximize`, `Make Larger`, `Make Smaller`, the halves, the quarters, `Center`, the monitor moves when a second display is attached, `Full Screen`, `Full Screen Left`, `Full Screen Right`, and `Restore` |
 | `Caffeinate` | holds off idle sleep while letting the display sleep, like `caffeinate -i` |
 
 Type or paste a sum, an amount, a date or a timestamp and the box works it
