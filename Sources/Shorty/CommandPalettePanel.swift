@@ -497,13 +497,11 @@ final class CommandPalettePanelController: NSObject, ShortyBoxContent, NSTextFie
         return index
     }
 
-    /// Only a list made of places gets the map: the root, with its mix of
-    /// commands, does not.
-    /// The zone search keeps it even when nothing matches, so a typo leaves
-    /// the map in place instead of blanking the box. Other lists are read
-    /// from their rows, which is where their places come from.
+    /// The map belongs to the Time list, the only list made of places. It
+    /// stays while nothing matches, so a typo leaves the map rather than a
+    /// blank box.
     private var showsMap: Bool {
-        search == .timeZones || entries.contains { $0.marker != nil }
+        search == .timeZones
     }
 
     private func updateMap() {
