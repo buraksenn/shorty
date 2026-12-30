@@ -57,7 +57,14 @@ final class ScratchPadTests: XCTestCase {
         XCTAssertEqual(entry.destination, .view(.scratchPad))
     }
 
-    func testThePadHasAKeyOfItsOwn() throws {
+    func testThePadHasNoKeyByDefault() throws {
+        let bindings = try HotKeyBindingsParser.parse(yaml: "shortcuts: {}")
+
+        XCTAssertNil(bindings.scratchPad)
+        XCTAssertNil(HotKeyBindings.default.scratchPad)
+    }
+
+    func testThePadCanBeGivenAKey() throws {
         let bindings = try HotKeyBindingsParser.parse(yaml: """
         hotkeys:
           scratch-pad: cmd+ctrl+p

@@ -108,6 +108,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.openPermissionSettings(pane)
             }
         }
+        clipboardPickerPanel.onSendToScratchPad = { [weak self] text in
+            self?.sendToScratchPad(text)
+        }
         NotificationCenter.default.addObserver(
             forName: ClipboardHistoryStore.didChangeNotification,
             object: nil,
@@ -529,18 +532,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// One key for the pad, wherever it is pressed.
-    ///
-    /// With the standalone picker open and an entry under the cursor, that
-    /// entry is sent to the pad; when the pad is already on top, the hotkey
-    /// suspends it; from anywhere else, resume or open the pad in-place.
+    /// The pad's own key, unbound unless the config sets one. When the pad
+    /// is already on top it suspends it; from anywhere else it resumes or
+    /// opens the pad in place. Sending an entry is `cmd+e` in the picker.
     private func showScratchPad() {
-        if case .clipboard(_, purpose: .paste) = box.topRoute,
-           let text = clipboardPickerPanel.selectedTextForScratchPad {
-            sendToScratchPad(text)
-            return
-        }
-
         if box.isVisible && box.topRoute == .scratchPad {
             box.suspend()
             return
