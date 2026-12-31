@@ -113,6 +113,7 @@ Leaving a coding agent working through a long session? Turn on `Caffeinate` from
 
 - **Scratch pad**: a plain-text page to clean up text before it goes anywhere. Open it from the command box, or send a clipboard entry to it with `cmd+e`.
 - **App shortcuts**: one key per app, or per window, such as one project in your editor.
+- **Reversed mouse wheel** (off by default): keep natural scrolling on the trackpad and the classic direction on the mouse, with [`Invert Mouse Scrolling`](docs/reference.md#mouse) in the menu bar.
 
 ## Make It Yours
 

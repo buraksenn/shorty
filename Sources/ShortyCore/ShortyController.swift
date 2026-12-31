@@ -21,6 +21,7 @@ public final class ShortyController {
     public private(set) var loadedBindings: HotKeyBindings = .default
     public private(set) var loadedCommandBox: CommandBoxSettings = .default
     public private(set) var loadedClipboardSettings: ClipboardSettings = .default
+    private var loadedMouseSettings: MouseSettings = .default
     /// Why the config last failed to load, cleared by the next good load.
     /// Whatever loaded before keeps running in the meantime.
     public private(set) var configIssue: String?
@@ -38,6 +39,8 @@ public final class ShortyController {
     private lazy var windowSwitcherEventTap = WindowSwitcherEventTap { [weak self] event in
         self?.handleWindowSwitcherEvent(event)
     }
+    private let scrollInversionEventTap = ScrollInversionEventTap()
+    private let scrollInversionMenuChoiceKey = "invertsMouseScrolling"
     private var configWatcher: ConfigWatcher?
     private var pendingWindowSwitcherDirections: [WindowSwitcherDirection] = []
     private var activeWindowSwitcherMode: WindowSwitcherMode?
@@ -82,6 +85,7 @@ public final class ShortyController {
         reloadConfig(reason: "startup")
         startClipboardCapture()
         startWindowSwitching()
+        applyMouseSettings()
         registerBuiltInHotKeys()
         didCompleteStart = true
         startWatchingConfig()
@@ -93,6 +97,7 @@ public final class ShortyController {
         clipboardMonitor.stop()
         windowSwitchingIndex.stop()
         windowSwitcherEventTap.stop()
+        scrollInversionEventTap.stop()
         hotKeyCenter.unregisterAll()
     }
 
@@ -115,6 +120,10 @@ public final class ShortyController {
             numpadAliases = configuration.numpadAliases
             loadedCommandBox = configuration.commandBox
             loadedClipboardSettings = configuration.clipboard
+            if didCompleteStart, loadedMouseSettings != configuration.mouse {
+                UserDefaults.standard.removeObject(forKey: scrollInversionMenuChoiceKey)
+            }
+            loadedMouseSettings = configuration.mouse
             clipboardHistoryStore.setRetention(
                 maxDays: configuration.clipboard.historyDays,
                 maxBytes: configuration.clipboard.historyMaxBytes,
@@ -134,6 +143,9 @@ public final class ShortyController {
             console.info("\(summary) From \(options.configURL.path). Reason: \(reason).")
             configIssue = nil
             publishStatus(summary)
+            if didCompleteStart {
+                applyMouseSettings()
+            }
         } catch {
             let snippetCount = loadedSnippetGroups.reduce(0) { $0 + $1.snippets.count }
             let fallback = loadedShortcuts.isEmpty && snippetCount == 0
@@ -366,6 +378,23 @@ public final class ShortyController {
             stopWindowSwitching()
             console.info("No window switcher hotkey bound. Its keys stay with macOS.")
         }
+    }
+
+    public var isMouseScrollInverted: Bool { scrollInversionEventTap.isRunning }
+
+    public func toggleMouseScrollInversion() {
+        UserDefaults.standard.set(!isMouseScrollInverted, forKey: scrollInversionMenuChoiceKey)
+        applyMouseSettings()
+    }
+
+    private func applyMouseSettings() {
+        let menuChoice = UserDefaults.standard.object(forKey: scrollInversionMenuChoiceKey) as? Bool
+        guard !scrollInversionEventTap.apply(loadedMouseSettings.overridden(by: menuChoice)) else { return }
+
+        let message = "Mouse scroll inversion unavailable. Allow Accessibility for Shorty, then reload the config."
+        console.error(message)
+        publishStatus(message)
+        requestPermissionPane(.accessibility)
     }
 
     private func startWindowSwitcherEventTap() {

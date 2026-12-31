@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let emptyShortcutsItem = NSMenuItem(title: "No shortcuts loaded", action: nil, keyEquivalent: "")
     private let keepAwakeItem = NSMenuItem(title: "Caffeinate", action: nil, keyEquivalent: "")
     private let keepAwakeDurationView = KeepAwakeDurationView()
+    private let invertScrollingItem = NSMenuItem(title: "Invert Mouse Scrolling", action: nil, keyEquivalent: "")
     private let launchAtLoginItem = NSMenuItem(title: "Launch at Login", action: nil, keyEquivalent: "")
     private var dynamicShortcutItems: [NSMenuItem] = []
     let box = ShortyBoxController()
@@ -240,6 +241,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
+        invertScrollingItem.action = #selector(toggleMouseScrollInversion)
+        invertScrollingItem.target = self
+        menu.addItem(invertScrollingItem)
+
         launchAtLoginItem.action = #selector(toggleLaunchAtLogin)
         launchAtLoginItem.target = self
         menu.addItem(launchAtLoginItem)
@@ -434,7 +439,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateStatusIcon()
     }
 
+    @objc
+    private func toggleMouseScrollInversion() {
+        controller.toggleMouseScrollInversion()
+    }
+
     func menuWillOpen(_ menu: NSMenu) {
+        invertScrollingItem.state = controller.isMouseScrollInverted ? .on : .off
         updateLaunchAtLoginItem()
     }
 
